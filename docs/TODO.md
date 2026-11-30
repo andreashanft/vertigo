@@ -1,31 +1,25 @@
 # TODO
 
-What is still open on the way to 1.0, the feature-complete clone. What the
-original does is in [KNOWLEDGE.md](KNOWLEDGE.md); this file only lists work
-and questions. Effort marks: S is up to a day, M a few days, L one to three
-weeks, for one developer.
+This file lists open work items and questions. What the
+original does is in [KNOWLEDGE.md](KNOWLEDGE.md).
 
 ## Work items
 
-Most important first. The beta's aim is that the story can be played from a
-new game to the ending as in the original; the mechanics and the look are
-close now, what is left is mostly the campaign as a whole and how its
-missions feel.
+Most important first. The aim is that the story can be played from a
+new game to the ending as in the original.
 
-| # | Item | Effort | Notes |
+| # | Item | Notes |
 |---|---|---|---|
-| T1 | Campaign playthrough | L | The story from a new game to the ending on the desktop, saving after each mission. Per mission: won at the first try or not, the time it took, damage and money afterwards, and anything off (triggers, radio messages, stuck units, the station afterwards). Besides: the chapter changes, dialogues and tasks, the depot, loading a save, the death and failure menus, the ending's movie. The open mission (TRAINING) starts any single mission again with a fully fitted boat |
-| T2 | Difficulty and feel | M | From T1's notes and side by side with the original on a few missions; S00101, S00201, S00402, S00903, S01202 and S02001 have escorts, ambushes, towers, bombers and big fights between them. A measure both games give without any tooling: how long a boat that does nothing lasts at a mission's start, on each difficulty, and how many units attack it at once. In Vertigo's seeded idle runs (normal, 60 s) the idle boat is destroyed in 15 of the 71 missions, in 12 of them with every seed: in S02001 after 15–23 s, in S00201, S00402, S00903, S01202 and S01302 after 19–28 s. The levers: the attacker lists per difficulty, the sensor ranges, the attack settings, the hit spheres, the guns' damage and the player's armour (KNOWLEDGE.md, chapters 4 to 6) |
-| T3 | Mission end types | S | `[End] Type` (KNOWLEDGE.md 2.7): 1 AutoEnd in 26 missions, 2 InstantEnd in the four training missions, 3 the freighter st1703 after S00704, 4 st9901 after S02205. Vertigo uses it only to leave out the "accomplished" voice; every mission waits for Alt+A and the autopilot menu, which lists the area's open stations. The freighter, station 3 of chapter 7, is closed at the chapter's start and opened by dialogue 007008; whether the story gets there without type 3 is for T1. Watch what AutoEnd and InstantEnd look like in the original |
-| T4 | Platforms | M | macOS, Linux, Windows and the iPad are played. Play a few missions on each. Open on Windows: some labels are cut off in the dialogs that add the game data |
-| T5 | S00705: Schwartz's infiltration | S | The AD Augmented Mod's notes say Schwartz (2066) infiltrates only the first control unit and waits until Marquez is dead; in Vertigo he infiltrates all three in turn. Watch the original: a slot with a break condition may not end on its own there |
-| T6 | iPad: OpenGL ES and OpenAL | M | Both are deprecated but still in the iOS 27 SDK. ANGLE and OpenAL Soft would replace them |
+| T1 | Campaign playthrough | The story from a new game to the ending. Per mission: won at the first try or not, the time it took, damage and money afterwards, and anything off (triggers, radio messages, stuck units, the station afterwards). Besides: the chapter changes, dialogues and tasks, the depot, loading a save, the death and failure menus, the ending's movie. |
+| T2 | Difficulty and feel | Side by side with the original on a few missions; S00101, S00201, S00402, S00903, S01202 and S02001 have escorts, ambushes, towers, bombers and big fights between them. A measure both games give without any tooling: how long a boat that does nothing lasts at a mission's start, on each difficulty, and how many units attack it at once. In Vertigo's seeded idle runs (normal, 60 s) the idle boat is destroyed in 15 of the 71 missions, in 12 of them with every seed: in S02001 after 15–23 s, in S00201, S00402, S00903, S01202 and S01302 after 19–28 s. The levers: the attacker lists per difficulty, the sensor ranges, the attack settings, the hit spheres, the guns' damage and the player's armour (KNOWLEDGE.md, chapters 4 to 6) |
+| T3 | Mission end types | `[End] Type` (KNOWLEDGE.md 2.7): 1 AutoEnd in 26 missions, 2 InstantEnd in the four training missions, 3 the freighter st1703 after S00704, 4 st9901 after S02205. Vertigo uses it only to leave out the "accomplished" voice; every mission waits for Alt+A and the autopilot menu, which lists the area's open stations. The freighter, station 3 of chapter 7, is closed at the chapter's start and opened by dialogue 007008; whether the story gets there without type 3 is for T1. Watch what AutoEnd and InstantEnd look like in the original |
+| T4 | Platform Issues | Confirmed: macOS, Linux, Windows and the iPad are playable. Windows: some labels are cut off in the dialogs that add game data |
+| T5 | S00705: Schwartz's infiltration | The AD Augmented Mod's notes say Schwartz (2066) infiltrates only the first control unit and waits until Marquez is dead; in Vertigo he infiltrates all three in turn. Watch the original: a slot with a break condition may not end on its own there |
+| T6 | iPad: OpenGL ES and OpenAL | Both are deprecated but still in the iOS 27 SDK. Future TODO: Replace with ANGLE and OpenAL Soft |
 
 ## Open comparisons
 
-Questions about the original that are not settled yet. Each is settled by
-watching the original and reading its data, then implementing the behaviour
-independently; the answer goes into KNOWLEDGE.md.
+Questions about the original that are not yet settled, answers go into KNOWLEDGE.md.
 
 Missions and the campaign:
 
@@ -139,7 +133,7 @@ comparisons above.
 
 ## New features
 
-Feature ideas beyond the original, not needed for 1.0.
+Feature ideas beyond the original, out of scope for 1.0.
 
 | # | Item | Notes |
 |---|---|---|
