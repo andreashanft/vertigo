@@ -321,8 +321,10 @@ describes when a break condition ends its slot.
   the end of its destruction sequence ([7.4](#74-a-boats-destruction)); the
   player's boat at once. A big ship counts as destroyed when its first block
   is gone ([7.7](#77-big-ships-destruction)).
-- A unit set off by an Explode order is not destroyed for the mission's
-  conditions: its armour is untouched ([5.12](#512-gotowithinfiltrate-and-explode)).
+- A unit set off by an Explode order counts as destroyed in the same way,
+  when it is gone at the end of its sequence
+  ([5.12](#512-gotowithinfiltrate-and-explode)). The mission log shows the
+  same "destroyed" line for it.
 - The squadron events: "attacked" on the first hit on any of its units,
   "arrived" and "boarded" once every unit has, "destroyed" once every one is
   destroyed.
@@ -937,10 +939,18 @@ It takes its place when the ship stops.
   unless the unit has been boarded by then; 1 waits to be boarded and
   explodes `dur` seconds after that; 2 explodes when `dur` is over no matter
   what. The order freezes the boat where it is. The explosion is the
-  destruction sequence of a destroyed unit ([7.4](#74-a-boats-destruction));
-  the armour is untouched, so the unit is not "destroyed" for the mission's
-  conditions. Of the ground units only buildings follow an Explode order; a
-  big ship's Explode is its block sequence ([7.7](#77-big-ships-destruction)).
+  destruction sequence of a destroyed unit ([7.4](#74-a-boats-destruction)).
+  The unit counts as destroyed for the mission's conditions and objectives
+  when the sequence ends, although its armour is untouched. Of the ground
+  units only buildings follow an Explode order; a big ship's Explode is its
+  block sequence ([7.7](#77-big-ships-destruction)).
+- The missions use the Explode order as a switch for their objectives. In
+  S00401 the gas tanks wait for the distributor's destruction and then blow
+  up, which achieves the objective "destroy all gas tanks". In S00202 the
+  control unit blows up 10 s after the saboteur has boarded it, which fails
+  the objective that protects it. S02004 has two hidden buildings named
+  "wc14succeed" and "wc15failed" that blow up to achieve one objective and
+  to fail another.
 
 ### 5.13 Bombers and their turrets
 

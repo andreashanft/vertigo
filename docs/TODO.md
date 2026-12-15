@@ -40,6 +40,12 @@ Missions and the campaign:
   count, so a condition on that squadron can be met after a few blocks;
   Vertigo counts each ship once, when its first block goes. Whether the
   mission reacts that early in the original.
+- In S01804 Akira's bomber and the Polar both blow up by Explode orders when
+  the bomber reaches the Polar. One objective needs the bomber destroyed and
+  the Polar alive. Which of the two counts as destroyed first in the
+  original. In Vertigo the bomber counts about a second before the Polar,
+  so the objective is achieved for a moment before it fails
+  (KNOWLEDGE.md 5.12).
 
 Units' behaviour:
 

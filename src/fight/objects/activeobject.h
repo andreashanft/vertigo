@@ -144,9 +144,10 @@ public:
     // anything else blows up and is gone); as its armour was never taken down, it doesn't count
     // as destroyed for the mission's conditions (docs/ROADMAP.md, appendix J)
     void explode();
-    // an Explode order: the destruction sequence (a boat's or a building's, docs/ROADMAP.md,
-    // appendix R; tanks and towers ignore it, anything else blows up at once), without counting as
-    // destroyed for the mission's conditions
+    // An Explode order: the unit runs its destruction sequence (a boat's or a building's). Tanks
+    // and towers ignore the order, and any other unit blows up at once. The unit counts as
+    // destroyed for the mission's conditions when it is gone, as after a destruction by fire
+    // (docs/KNOWLEDGE.md 5.12).
     void wreck();
     bool isTumbling() const { return m_tumbling; }
     // destroyed, or on the way to it in a destruction sequence

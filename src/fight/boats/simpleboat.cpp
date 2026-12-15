@@ -623,9 +623,9 @@ void SimpleBoat::wreckLastDebris()
 void SimpleBoat::wreckEnd()
 {
     vanish();
-    // (not after an Explode order, which leaves the armour alone)
-    if (m_kineticShield < 0)
-        countDestroyed();
+    // the boat counts as destroyed whether its armour is gone or an Explode order set it off
+    // (docs/KNOWLEDGE.md 5.12)
+    countDestroyed();
 }
 
 

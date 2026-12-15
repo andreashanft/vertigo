@@ -271,6 +271,7 @@ void ActiveObject::wreck()
     {
         blowUp(3);
         vanish();
+        countDestroyed();
     }
 }
 
@@ -485,8 +486,9 @@ bool ActiveObject::updateGroundWreck(float elapsedTime)
         m_scenario->surface().darken(m_groundX, m_groundY, 1.0f);
         m_scenario->surface().invalidate(m_groundX, m_groundY);
     }
-    if (m_kineticShield < 0)
-        countDestroyed();
+    // the unit counts as destroyed whether its armour is gone or an Explode order set it off
+    // (docs/KNOWLEDGE.md 5.12)
+    countDestroyed();
     return true;
 }
 
