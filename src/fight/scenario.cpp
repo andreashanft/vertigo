@@ -309,7 +309,9 @@ Scenario::Scenario(const String &name) :
             break;
 
         case TypePlayer:
-            m_position = getPosition();
+            // the player starts at the corner of the cell, the other units in its middle
+            // (docs/KNOWLEDGE.md 2.5)
+            m_position = getPosition(0.0f);
             m_eye = m_position;
             m_yaw = quarterHeading(m_file.value("card").toInt());
             m_height = m_position.z - m_surface.heightAt(m_position.x, m_position.y);
@@ -400,10 +402,13 @@ Scenario::Scenario(const String &name) :
                 CargoShip *ship = new CargoShip(this, objectDes, info, m_file.value("card").toInt()*glm::quarter_pi<float>());
                 ship->setPicture(CargoShip::pictureFor(desName));
                 object = ship;
-                // high enough for the hull to clear the ground
+                // The mission's position is that of the ship's first block, and hei is the
+                // height of the hull's bottom over the ground there, in metres
+                // (docs/KNOWLEDGE.md 5.16)
                 Vector3D pos = getPosition();
-                pos.z += ship->heightOffset();
-                object->setPosition(pos);
+                pos.z = m_surface.heightAt(pos.x, pos.y) + m_file.value("hei").toInt() + ship->heightOffset();
+                ship->setPosition(pos);
+                ship->setPosition(pos + (pos - ship->referencePoint()));
             }
             break;
 
@@ -1365,11 +1370,11 @@ void Scenario::markGround()
 }
 
 
-Vector3D Scenario::getPosition()
+Vector3D Scenario::getPosition(float inCell)
 {
     Vector3D pos;
-    pos.x = m_file.value("px").toInt() + 0.5f;
-    pos.y = m_file.value("py").toInt() + 0.5f;
+    pos.x = m_file.value("px").toInt() + inCell;
+    pos.y = m_file.value("py").toInt() + inCell;
     pos.z = m_file.value("pz").toInt() + m_file.value("hei").toInt();
 
     pos *= m_surface.scale();

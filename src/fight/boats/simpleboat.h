@@ -112,6 +112,12 @@ public:
     // how far the unit's position is above a height that the mission gives it (metres); only a
     // big ship has such an offset
     virtual float heightOffset() const { return 0; }
+    // The point of the unit that the mission's position for it, the points of its orders and the
+    // arrival at them refer to. It is the unit's position, except for a big ship.
+    virtual Vector3D referencePoint() const { return m_position; }
+    // The box that the place of an escort is measured from, in the unit's own coordinates. It is
+    // the hull's box, except for a big ship.
+    virtual const BoundingBox& escortBox() const { return m_localBox; }
     // the hull's roll into its turn (rad, about its length), which only the drawing and whatever
     // is mounted on the hull follow
     float bank() const { return m_bank; }

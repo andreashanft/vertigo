@@ -241,7 +241,9 @@ private:
     // the cells of the towers and active buildings that have appeared, flattened to the height of
     // their corner, with the light part of the ground's shading at the unit's share
     void markGround();
-    Vector3D getPosition();
+    // The place of the section's unit from px, py, pz and hei: in the middle of its cell, or at
+    // the cell's corner (px, py itself) with inCell 0
+    Vector3D getPosition(float inCell = 0.5f);
     void loadIssue(const String &text);
 
 private:

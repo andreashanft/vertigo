@@ -87,8 +87,14 @@ public:
     // the height of the hull's bottom below the ship's position
     float draught() const { return -m_localBox.minPoint().z; }
     // The mission's heights for the ship (its start height and the heights of its orders'
-    // points) apply this far below the ship's position, so that the hull clears the ground.
-    float heightOffset() const { return std::max(20.0f, draught() + 5.0f); }
+    // points) are those of the hull's bottom, so they apply this far below the ship's position
+    // (docs/KNOWLEDGE.md 5.16).
+    float heightOffset() const override { return draught(); }
+    // The mission places the ship and the points of its orders by its first block, which is the
+    // bow of a freighter, and an escort keeps its place beside that block (docs/KNOWLEDGE.md
+    // 5.16). The ship's own position is the middle of its hull.
+    Vector3D referencePoint() const override { return m_blocks.empty() ? m_position : toWorld(m_blocks.front().position); }
+    const BoundingBox& escortBox() const override { return m_blocks.empty() ? m_localBox : m_blocks.front().box; }
 
 public:
     bool update(float elapsedTime);

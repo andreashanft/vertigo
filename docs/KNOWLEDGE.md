@@ -155,7 +155,8 @@ block touches the side of its reference block, with right as +x and front as
 +y (the half-hulls' open seam at +x confirms this); a turret stands at
 `RelativePositionX/Y` on the hull surface below it (`Z` +1000) or hangs under
 it (`Z` −1000), turned by `Alpha` counter-clockwise from the bow, at its own
-`[Size] Scale`/32. The mission position is the middle of the hull. The block
+`[Size] Scale`/32. The mission position is the origin of the first block,
+which is the bow of a freighter ([5.16](#516-big-ships)). The block
 layout is inferred from the data. The turrets are the bombers' kind and
 follow the ship's order ([5.16](#516-big-ships)).
 
@@ -290,6 +291,8 @@ describes when a break condition ends its slot.
   ([5.3](#53-order-slots-and-squadron-events)).
 - A nav point (`typ` 2061) is reached once the player is within 20 m of it.
   Reaching it is the nav point's "destroyed" event.
+- The player (`typ` 2057) starts at the corner of the cell, at `px`, `py`
+  itself. Every other unit starts in the middle of its cell.
 - An area (`typ` 2060) is a rectangle of the map with a range of heights.
   `px`, `py` is one corner of the rectangle. The rectangle reaches `dimx`
   cells from there towards greater x and `dimy` cells towards smaller y.
@@ -905,11 +908,22 @@ speed, slower over the last 75 m and never faster than 1.1 times the
 escorted unit (so the escort of a unit standing still doesn't move), counts
 as in place within its hull, 1.25 cells or its top speed in a second, and
 then matches the escorted unit's heading, pitch and speed, pulled into its
-place; it leaves formation beyond 1.3 of that. It doesn't look for targets:
+place; it leaves formation beyond 1.3 of that. In formation the place keeps
+within the order's heights (`mih`, `mah`) over the ground under it. It doesn't
+look for targets:
 it takes on whoever hits it, whoever hits its charge, or the first of its
 charge's attackers it detects, all at double range, and fights only within
 `ran` (150 m) of its place; the order ends when the escorted unit is
 destroyed.
+
+The escort of a big ship measures its place from the box of the ship's first
+block, not from the whole hull. The squadron leader of S01002 (offsets 0,
+−20, −20 m) flies 12 m to starboard of the freighter's bow block and 35 m
+behind that block's origin, beside the forward hull and below it. An escort
+that is still closing in when the ship gets under way trails its place: its
+speed falls with its distance from the place, so at the freighter's 27 km/h
+the leader stays 44 m behind its place, 79 m behind the bow block's origin.
+It takes its place when the ship stops.
 
 ### 5.12 GotoWithInfiltrate and Explode
 
@@ -1042,6 +1056,10 @@ keys.
 
 A big ship's orders differ from a boat's:
 
+- The mission places the ship by the origin of its first block, which is the
+  bow of a freighter. The other blocks follow behind it: the freighter of
+  S01002 reaches 204 m astern of its position. The points of its orders and
+  its arrival at them refer to the same point of the ship.
 - Goto, GotoWithArrive, Patrol and Attack take it to the order's cell centre.
   It turns its heading and its pitch straight towards the point. It has no
   height band ([5.5](#55-flying-to-a-point-and-patrolling)), so it neither
@@ -1054,9 +1072,13 @@ A big ship's orders differ from a boat's:
   "arrived" first. In a Patrol or an Attack the ship stops there and waits
   out `dur` (so the Big Fat Mama, whose patrol is its own cell, never moves).
 - The point is `hei` (Goto, GotoWithArrive) or `mih` (Patrol, Attack) over
-  the ground plus an offset for the hull. The same offset applies to the
-  ship's start height, so a ship that starts at `hei` 30 and is sent to
-  points with `hei` 30 keeps its height over level ground.
+  the ground plus the depth of the hull below the first block's origin, so
+  the height is that of the hull's bottom. The same holds for the ship's
+  start height. The heights are metres; the map's height scale does not
+  apply to them. The freighter of S01002 (`hei` 30, hull depth 9.8 m) lies
+  39.8 m over the ground.
+- The freighter of S01002 travels at 27 km/h (`vel` 100). It counts as there
+  1.25 cells from the point and comes to rest 0.75 cells from it.
 - Escort, Ambush, the cardinal orders and GotoWithInfiltrate leave it where
   it is (no scenario gives a big ship an Escort or GotoWithInfiltrate).
 - Wait works as for boats, and Explode runs its block sequence

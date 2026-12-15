@@ -855,14 +855,15 @@ ActiveObject* Orders::engage(ActiveObject *target)
 
 
 // the escort's place: the offsets in the escorted unit's frame, each axis measured from the face of
-// its hull's box to the face of the escort's (appendix J); while closing in, a place ahead of the
-// escorted unit is taken 1 m behind it
+// its hull's box to the face of the escort's (appendix J); a big ship counts with the box of its
+// first block (docs/KNOWLEDGE.md 5.16); while closing in, a place ahead of the escorted unit is
+// taken 1 m behind it
 Vector3D Orders::escortStation(const SimpleBoat *escorted, const OrderSlot &slot, bool approach) const
 {
     Vector3D offset = slot.offset;
     if (approach && offset.y > 0)
         offset.y = -1;
-    const BoundingBox &theirs = escorted->localBox(), &own = m_boat->localBox();
+    const BoundingBox &theirs = escorted->escortBox(), &own = m_boat->localBox();
     for (int axis = 0; axis < 3; axis++)
         offset[axis] += offset[axis] >= 0 ? theirs.maxPoint()[axis] - own.minPoint()[axis] : theirs.minPoint()[axis] - own.maxPoint()[axis];
     return toWorld(escorted, offset);
@@ -1590,7 +1591,10 @@ void Orders::update()
         }
         Vector3D target = cellCentre(slot.refx, slot.refy);
         target.z = m_scenario->surface().heightAt(target.x, target.y) + (travels ? slot.hei : slot.mih) + m_boat->heightOffset();
-        const bool reached = hasArrived(m_unit->position(), target, arriveRadius(m_boat->maxVelocity()), Arrival::OnTheMap);
+        // the point is for the ship's first block, so the middle of the hull, which is the
+        // ship's position, heads for a point as far behind it as the block is ahead
+        const Vector3D lead = m_boat->referencePoint() - m_unit->position();
+        const bool reached = hasArrived(m_boat->referencePoint(), target, arriveRadius(m_boat->maxVelocity()), Arrival::OnTheMap);
         if (travels && reached)
         {
             if (slot.type == OrderSlot::GotoWithArrive)
@@ -1608,7 +1612,7 @@ void Orders::update()
             m_boat->hold();
             return;
         }
-        m_boat->steerTo(target, slowSpeed(target, speed));
+        m_boat->steerTo(target - lead, slowSpeed(target - lead, speed));
         return;
     }
 
@@ -1755,7 +1759,15 @@ void Orders::update()
             // times the escorted unit (so an escort of a unit standing still doesn't move); in
             // place, it matches the escorted unit's heading, pitch and speed, pulled into its
             // place, and leaves formation beyond 1.3 times its top speed in a second
-            const Vector3D station = escortStation(escorted, slot, !m_formation);
+            Vector3D station = escortStation(escorted, slot, !m_formation);
+            if (m_formation)
+            {
+                // in formation the place keeps within the order's heights over the ground under
+                // it, as the way to it does while closing in
+                const float ground = m_scenario->surface().heightAt(station.x, station.y);
+                const float lowest = ground + slot.mih + hullRadius();
+                station.z = glm::clamp(station.z, lowest, std::max(lowest, ground + slot.mah));
+            }
             const float distance = glm::length(station - m_unit->position());
             const float escortedSpeed = glm::length(escorted->velocity());
             if (m_formation && distance > arriveRadius(1.3f*m_boat->maxVelocity()))
