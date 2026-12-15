@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 #include "orders.h"
+#include "arrival.hpp"
 #include "scenario.h"
 #include "boats/simpleboat.h"
 #include "boats/tank.h"
@@ -393,13 +394,6 @@ bool Orders::bandPoint(Vector3D &point, float zmin, float zmax) const
     if (!low)
     {
         point.z = ground + zmax;
-        return true;
-    }
-    // a big ship, slow and clamped to its climbing angle, only climbs over the ground ahead and
-    // keeps its heading; a sideways detour would have it hunting from side to side
-    if (m_boat->isBigShip())
-    {
-        point.z = ground + zmin;
         return true;
     }
     // aside towards the corner with more room under it; with about the same room under both (level
@@ -1539,14 +1533,17 @@ void Orders::update()
         }
     }
 
-    // a big ship takes Patrol and Attack to the order's cell, at mih over the ground, and stays
-    // there once it is within reach of it, until the time is up; Escort, Ambush and
-    // GotoWithInfiltrate leave it where it is, Escort and GotoWithInfiltrate ending as a boat's do
-    // once the escorted unit or the target is gone (docs/ROADMAP.md, appendix A)
-    if (m_boat->isBigShip() && slot.type != OrderSlot::Goto && slot.type != OrderSlot::GotoWithArrive)
+    // A big ship flies straight at the point of a Goto, GotoWithArrive, Patrol or Attack order,
+    // without the boats' height band, and it is there once it is within reach of the point
+    // horizontally, however high it is. Goto and GotoWithArrive then take the next order. Patrol
+    // and Attack keep the ship there until the time is up. Escort, Ambush and GotoWithInfiltrate
+    // leave it where it is, Escort and GotoWithInfiltrate ending as a boat's do once the escorted
+    // unit or the target is gone (docs/KNOWLEDGE.md 5.16).
+    if (m_boat->isBigShip())
     {
         m_unit->setTrigger(false);
-        if (slot.type != OrderSlot::Patrol && slot.type != OrderSlot::Attack)
+        const bool travels = slot.type == OrderSlot::Goto || slot.type == OrderSlot::GotoWithArrive;
+        if (!travels && slot.type != OrderSlot::Patrol && slot.type != OrderSlot::Attack)
         {
             ActiveObject *escorted = slot.type == OrderSlot::Escort ? findUnit(slot.esc) : nullptr;
             if ((slot.type == OrderSlot::Escort && (!escorted || escorted->isDying())) ||
@@ -1559,8 +1556,20 @@ void Orders::update()
             return;
         }
         Vector3D target = cellCentre(slot.refx, slot.refy);
-        target.z = m_scenario->surface().heightAt(target.x, target.y) + slot.mih;
-        if (m_arrived || glm::length(Vector2D(target) - Vector2D(m_unit->position())) < arriveRadius(m_boat->maxVelocity()))
+        target.z = m_scenario->surface().heightAt(target.x, target.y) + (travels ? slot.hei : slot.mih) + m_boat->heightOffset();
+        const bool reached = hasArrived(m_unit->position(), target, arriveRadius(m_boat->maxVelocity()), Arrival::OnTheMap);
+        if (travels && reached)
+        {
+            if (slot.type == OrderSlot::GotoWithArrive)
+            {
+                m_unit->eventFinish()->complete();
+                m_scenario->logEvent(m_unit->name(), m_unit->eventFinish(), txt::Fight9);
+            }
+            next();
+            m_boat->hold();
+            return;
+        }
+        if (!travels && (m_arrived || reached))
         {
             m_arrived = true;
             m_boat->hold();
@@ -1581,8 +1590,8 @@ void Orders::update()
             // speed in a second (Goto) or its hull (GotoWithArrive), along the ground
             const bool ground = m_boat->isGroundVehicle();
             const float groundReach = slot.type == OrderSlot::Goto ? m_boat->maxVelocity() : hullRadius();
-            if (ground ? glm::length(Vector2D(target) - Vector2D(m_unit->position())) < groundReach
-                       : glm::length(target - m_unit->position()) < arriveRadius(m_boat->maxVelocity()))
+            if (ground ? hasArrived(m_unit->position(), target, groundReach, Arrival::OnTheMap)
+                       : hasArrived(m_unit->position(), target, arriveRadius(m_boat->maxVelocity()), Arrival::InSpace))
             {
                 if (slot.type == OrderSlot::GotoWithArrive)
                 {

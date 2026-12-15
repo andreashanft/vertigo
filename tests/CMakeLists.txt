@@ -1,6 +1,7 @@
 # Tests of the game's own types: strings, data values and dates, images and colours, the parsers
 # of the text formats, the files of sections and values, JSON, CD images, the hash that checks
-# downloads, the mission's steps, the units' contact spheres and the vector font
+# downloads, the mission's steps, the units' contact spheres, their arrival at a point and the
+# vector font
 
 # util::String, txt::Value and util::DateTime
 add_executable(stringtest
@@ -125,6 +126,16 @@ elseif(TARGET glm::glm)
     target_link_libraries(contacttest glm::glm)
 endif()
 add_test(NAME contact COMMAND contacttest)
+
+# fight::hasArrived: when a unit has arrived at the point of an order
+add_executable(arrivaltest arrivaltest.cpp)
+target_include_directories(arrivaltest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+if(TARGET glm::glm-header-only)
+    target_link_libraries(arrivaltest glm::glm-header-only)
+elseif(TARGET glm::glm)
+    target_link_libraries(arrivaltest glm::glm)
+endif()
+add_test(NAME arrival COMMAND arrivaltest)
 
 # gfx::VectorFont, the large silver font redrawn as vectors
 add_executable(vectorfonttest
