@@ -20,6 +20,7 @@
 
 
 #include "simpleboat.h"
+#include <algorithm>
 #include <memory>
 #include <vector>
 #include "util/string.hpp"
@@ -85,6 +86,9 @@ public:
     std::vector<MountedTurret *> turretUnits() const;
     // the height of the hull's bottom below the ship's position
     float draught() const { return -m_localBox.minPoint().z; }
+    // The mission's heights for the ship (its start height and the heights of its orders'
+    // points) apply this far below the ship's position, so that the hull clears the ground.
+    float heightOffset() const { return std::max(20.0f, draught() + 5.0f); }
 
 public:
     bool update(float elapsedTime);

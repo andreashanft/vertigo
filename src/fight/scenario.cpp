@@ -401,7 +401,7 @@ Scenario::Scenario(const String &name) :
                 object = ship;
                 // high enough for the hull to clear the ground
                 Vector3D pos = getPosition();
-                pos.z += std::max(20.0f, ship->draught() + 5.0f);
+                pos.z += ship->heightOffset();
                 object->setPosition(pos);
             }
             break;

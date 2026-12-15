@@ -936,16 +936,31 @@ keys.
 
 ### 5.16 Big ships
 
-A big ship's orders differ from a boat's: Patrol and Attack take it to the
-order's cell centre at `mih` over the ground, where it stops once within reach
-and waits out `dur` (so the Big Fat Mama, whose patrol is its own cell, never
-moves); Escort, Ambush, the cardinal orders and GotoWithInfiltrate leave it
-where it is (no scenario gives a big ship an Escort or GotoWithInfiltrate);
-Wait, Goto and GotoWithArrive work as for boats, and Explode runs its block
-sequence ([7.7](#77-big-ships-destruction)). Its turrets are the bombers'
-kind ([5.13](#513-bombers-and-their-turrets)), on the blocks
-(`BBLOCK*.DES`), handed the ship's order the same way; they blow up with
-their block.
+A big ship's orders differ from a boat's:
+
+- Goto, GotoWithArrive, Patrol and Attack take it to the order's cell centre.
+  It turns its heading and its pitch straight towards the point. It has no
+  height band ([5.5](#55-flying-to-a-point-and-patrolling)), so it neither
+  climbs over the ground ahead of it nor turns aside.
+- It counts as there by its horizontal distance from the point alone,
+  whatever its height: within 1.25 cells, its hull radius or the way it flies
+  in a second, whichever is largest. It slows down within 2 cells (or its
+  hull radius) of the point, as a boat does.
+- At the point a Goto takes the next order, and a GotoWithArrive reports
+  "arrived" first. In a Patrol or an Attack the ship stops there and waits
+  out `dur` (so the Big Fat Mama, whose patrol is its own cell, never moves).
+- The point is `hei` (Goto, GotoWithArrive) or `mih` (Patrol, Attack) over
+  the ground plus an offset for the hull. The same offset applies to the
+  ship's start height, so a ship that starts at `hei` 30 and is sent to
+  points with `hei` 30 keeps its height over level ground.
+- Escort, Ambush, the cardinal orders and GotoWithInfiltrate leave it where
+  it is (no scenario gives a big ship an Escort or GotoWithInfiltrate).
+- Wait works as for boats, and Explode runs its block sequence
+  ([7.7](#77-big-ships-destruction)).
+
+Its turrets are the bombers' kind
+([5.13](#513-bombers-and-their-turrets)), on the blocks (`BBLOCK*.DES`),
+handed the ship's order the same way; they blow up with their block.
 
 ### 5.17 Paralysis
 

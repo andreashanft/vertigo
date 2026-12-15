@@ -47,6 +47,23 @@ Units' behaviour:
   through the mountings in turn).
 - How many homing torpedoes the player can have on it at once (every AI
   unit takes at most 4; Vertigo keeps 8 for the player).
+- How high a big ship is over the ground. Its start height and the heights
+  of its orders' points are the mission's `hei` (or `mih`) plus one offset
+  for the hull, the same for all of them (KNOWLEDGE.md 5.16). How large that
+  offset is in the original is not settled. Vertigo keeps the ship's position
+  5 m more than the hull's depth above the mission's height, and at least
+  20 m above it. Watching how far the freighter of S01002 (`hei` 30) and the
+  Polar of S01801 (`hei` 10) are over the ground when their missions start
+  settles it.
+- Which point of a big ship the mission's position, the points of its orders
+  and the places of its escorts refer to. Vertigo takes the middle of the
+  hull (KNOWLEDGE.md 2.2) and measures an escort's offsets from the faces of
+  the whole hull's box (KNOWLEDGE.md 5.11). The other candidate is the first
+  block's origin, which is the bow of a freighter; it puts a freighter half
+  its length further back. Watching where the freighter of S01002 lies when
+  the mission starts, and where its escort flies under way, settles it: the
+  squadron leader waits three and a half cells east of the freighter's
+  position, and its place is 20 m behind and 20 m below the freighter.
 
 Sensors, HUD and views:
 

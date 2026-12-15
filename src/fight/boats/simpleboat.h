@@ -107,8 +107,11 @@ public:
     float hullRadius() const;
     // whether patrols and escorts fly attack runs at hostiles they detect (cargo ships leave it to their turrets)
     virtual bool engagesHostiles() const { return true; }
-    // a big ship: patrols and attacks go to the order's cell and stay there (Orders)
+    // a big ship: its orders fly it straight to the order's cell, where patrols and attacks stay (Orders)
     virtual bool isBigShip() const { return false; }
+    // how far the unit's position is above a height that the mission gives it (metres); only a
+    // big ship has such an offset
+    virtual float heightOffset() const { return 0; }
     // the hull's roll into its turn (rad, about its length), which only the drawing and whatever
     // is mounted on the hull follow
     float bank() const { return m_bank; }
