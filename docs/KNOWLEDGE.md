@@ -204,8 +204,9 @@ most 0.15 rad/s and climb at most 5°. Their orders are in
 
 Each movable has up to 8 order slots `o<N>…` (N = 0–7), e.g. `o0typ`,
 `o0refx`. Every slot has a break condition: `o<N>bccond1/2`, `o<N>bcdep1/2`,
-`o<N>bcref1/2`, `o<N>bcop`, `o<N>bcdel`. Condition code 47 (or 0 in older
-files) means "no condition".
+`o<N>bcref1/2`, `o<N>bcop`, `o<N>bcdel`. [2.5](#25-conditions-and-events)
+describes a condition's codes and [5.3](#53-order-slots-and-squadron-events)
+describes when a break condition ends its slot.
 
 | otyp | Name | Keys | Movables (slots) / scenarios |
 |---|---|---|---|
@@ -263,7 +264,32 @@ files) means "no condition".
   every unit of the faction is destroyed, 39 its negation, 2 any unit of the
   faction attacked. A faction without units is never destroyed, so it counts
   as alive.
-- 0 and 47 both mean "no condition", in either slot.
+- A condition has two codes (`bccond1`, `bccond2`), an operation (`bcop`)
+  and a delay in seconds (`bcdel`). A unit has one that lets it appear, a
+  radio message has one that plays it, and every order slot has one that
+  ends it. Operation 0 needs both codes to hold. Operation 1 needs one of
+  them. A condition with any other operation is never met.
+- Code 0 always holds and code 47 never holds. The table shows what the two
+  mean beside a code that names an event.
+
+  | Codes | Operation 0 | Operation 1 |
+  |---|---|---|
+  | 0 and 0 | met at once | met at once |
+  | an event and 0 | met when the event's code holds | met at once |
+  | an event and 47 | never met | met when the event's code holds |
+  | 0 and 47 | never met | met at once |
+  | 47 and 47 | never met | never met |
+
+- The game checks a condition once a frame. The first check at which the
+  codes hold starts the delay. The condition is met at the first check after
+  the delay has passed, which is one frame later at the earliest. A condition
+  that is met stays met.
+- The game checks a unit's and a radio message's condition from the
+  mission's start. It checks an order slot's condition only while the slot is
+  the unit's current one
+  ([5.3](#53-order-slots-and-squadron-events)).
+- A nav point (`typ` 2061) is reached once the player is within 20 m of it.
+  Reaching it is the nav point's "destroyed" event.
 - "Objective achieved" on an objective that can only fail (wccond 5) means
   "not failed yet" (the waves in S01301 and S01805, the sensor areas in
   S00405). wccond 2 on a nav point means "reached".
@@ -328,7 +354,28 @@ files) means "no condition".
   *and* faction 1 alive, but every pirate is faction 5. A faction without
   units counts as alive, so the line plays at its delay.
 - S00705: only the player can destroy Marquez; what Schwartz (2066)
-  infiltrates is open (TODO.md T5).
+  infiltrates is open (TODO.md T5). The break condition of his first
+  infiltration (slot 1) pairs "Marquez destroyed" with code 47 under
+  operation 0, so it is never met; the conditions of his later slots pair it
+  with code 0.
+- S01101: the Biont scout (2048) leaves its start at once and reaches cell
+  85, 139 near NAV B after about 32 s. Its patrol there ends while the
+  player has not entered area 2050. If the player is not in the area when
+  the scout arrives, the scout leaves for cell 93, 8 at its full speed and
+  waits there for good.
+- S01101: the patrol of bomber 2052 after the escort (slot 2) pairs "special
+  boat arrived" with code 47, so that bomber never returns to the POLAR.
+  Bomber 2053 has code 0 there and returns.
+- A few more slots pair an event with code 47 under operation 0, so their
+  break condition is never met and they end only when their time is up. The
+  gun tower "pr-geschütz M02" of S00701 (2072), S00702 and S00703 (2050)
+  goes on fighting when its control unit is destroyed. The five tanks 2066,
+  2097, 2101, 2102 and 2107 of S00404 stay in their third slot. The other
+  slots are slot 1 of 2075 in S01303, slot 0 of 2057, 2091 and 2109 in
+  S01501, slot 0 of 2093 in S02003 and slot 2 of 2104 in S02004.
+- Radio message 5130 of S02205 pairs its event with code 47 under
+  operation 0 and never plays. Radio message 5120 of S01308 pairs its event
+  with code 0 under operation 1 and plays after its delay of 5 s.
 - STRAI3's freight containers name a reference cell 23 cells away, on a steep
   slope, and hang at its height, one of them over another
   ([3.2](#32-buildings-and-the-ground-under-them)).
@@ -652,8 +699,8 @@ and the `u` key ([9.8](#98-target-lock-and-keys)).
 
 ### 5.3 Order slots and squadron events
 
-Order slots end in two ways: the break condition is checked every frame, and
-the orders finish on their own (Wait, Patrol, Attack, Ambush, Escort,
+Order slots end in two ways: the slot's break condition ends it, and the
+orders finish on their own (Wait, Patrol, Attack, Ambush, Escort,
 CardinalPatrol and CardinalAttack after `dur`, Goto and GotoWithArrive at
 their point, GotoWithInfiltrate once the boat has sat at its target for
 `dur` seconds, when the target counts as boarded). A unit's 8 slots are taken
@@ -661,6 +708,31 @@ in turn, skipping empty ones, round and round. Boats skip CardinalPatrol and
 CardinalAttack slots at once; a tower's Wait faces the centre of its last
 cardinal order. The squadron events are in
 [2.5](#25-conditions-and-events).
+
+A unit checks the break condition of its current slot once a frame, by the
+rules of [2.5](#25-conditions-and-events). It does not check while it is
+paralysed or being destroyed. The other slots' conditions are not checked.
+This has four consequences:
+
+- The codes count as they are while the slot runs. A slot that ends "while
+  unit X is not destroyed" ends when the slot becomes the current one and X
+  still lives. If X is destroyed before the slot's turn, the condition is
+  never met and the slot runs its time.
+- The delay starts when the slot is the current one and the codes hold, not
+  when the event happens.
+- A check ends one slot at most, so the slot that follows runs for one frame
+  at least. A slot whose condition has the codes 0 and 0 ends one frame after
+  it begins. The scenarios have such slots: the first Wait of S01101's Biont
+  scout (2048) and of its two bombers (2052, 2053), and the Goto that follows
+  the 35 s patrol of eight Biont bombers in S02204, who therefore patrol
+  without a break.
+- A condition that has ended its slot stays met. When the slot comes round
+  again, its first check ends it. A unit whose slots have all ended this way
+  begins an order afresh on every frame. A tower in that state turns to the
+  centre of its cardinal order and never takes a target, because each new
+  beginning drops the target before the turret tracks it. The two defence
+  towers 2054 and 2056 of S00101 and S00102 are in that state from the
+  start: their only slot has the codes 0 and 0, so they never fire.
 
 ### 5.4 Turning and banking
 

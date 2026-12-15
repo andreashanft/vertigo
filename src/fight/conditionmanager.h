@@ -23,6 +23,7 @@
 #include <list>
 #include <set>
 #include "util/string.hpp"
+#include "breakcondition.hpp"
 #include "condition.h"
 
 
@@ -65,8 +66,8 @@ public:
     void buildDependencies();
 
     Condition* addCondition(int limit = 0);
-    // a condition for an order slot's "stop when" settings, nullptr if it has none
-    Condition* addBreakCondition(int cond1, int dep1, int ref1, int op, int cond2, int dep2, int ref2, int del);
+    // an order slot's break condition, nullptr if it can never be met
+    BreakCondition* addBreakCondition(int cond1, int dep1, int ref1, int op, int cond2, int dep2, int ref2, int del);
     ConditionRadio* addCondRadio(const Vector3D &pos, const String &text);
     ConditionSpace* addCondSpace(int x, int y, int dimx, int dimy, int minz, int maxz);
     void testSpace(float x, float y, float height);
@@ -94,6 +95,7 @@ private:
     Scenario *m_scenario;
     std::map<int, ConditionEntry> condEntries;
     std::list<Condition> m_conditions;
+    std::list<BreakCondition> m_breakConditions;
     std::list<ConditionRadio> m_condRadio;
     std::list<ConditionSpace> m_condSpaces;
 
@@ -113,7 +115,18 @@ private:
     std::list<DelayCompleteEntry> m_delayEntries;
 
 private:
+    // The event that a condition code stands for. The code holds once the event has happened
+    // (positive) or until it happens (not positive). A code that the mission can't resolve has
+    // no event.
+    struct Source
+    {
+        ConditionEvent *event = nullptr;
+        bool positive = true;
+    };
+    Source source(int cond, int dep, int ref);
     void initCondition(int cond, int dep, int ref, Condition *condDepend);
+    // one code of a break condition, as the check that tells whether it holds at the moment
+    BreakCondition::Term term(int cond, int dep, int ref);
     ConditionEvent* unitEvent(int cond, int ref);
     ConditionEvent* factionEvent(int cond, int iff);
 

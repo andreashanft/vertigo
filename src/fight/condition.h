@@ -44,10 +44,14 @@ public:
     virtual void complete();
     bool isCompleted() const { return m_completed; }
     // the mission makes something depend on it
-    bool isUsed() const { return !m_dependInc.empty() || !m_dependDec.empty(); }
+    bool isUsed() const { return m_used || !m_dependInc.empty() || !m_dependDec.empty(); }
+    // marks the event as one the mission depends on, for a condition that looks at the event
+    // when it is checked instead of counting it
+    void setUsed() { m_used = true; }
 
 protected:
     bool m_completed;
+    bool m_used = false;
     std::vector<Condition *> m_dependInc;
     std::vector<Condition *> m_dependDec;
 };
