@@ -83,7 +83,7 @@ World, physics and effects:
 Sound:
 
 - How engine volume and pan fall off with distance.
-- Whether the mission music loops, pauses in the menu and how loud it plays.
+- Whether the mission music pauses in the menu and how loud it plays.
 
 ## Known approximations
 

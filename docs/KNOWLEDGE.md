@@ -1694,13 +1694,19 @@ destroyed on its own by shooting at it.
   torpedo, Enter selects the next, H the help, M the radio log, B the
   briefing, Alt+A the autopilot menu, the number pad the outside views
   ([10](#10-views-from-outside)).
+- The key left of 1 switches the engine off and on again. A German keyboard
+  labels it `^`, as the help does. The game reads its keys by their place on
+  the keyboard, not by their label. Vertigo reads this key and the few
+  others that differ between the common layouts by their place, and the
+  rest by their label.
+- Alt+1 to Alt+4 and Alt+0 control the music ([12.5](#125-music)).
 - The commands that set something click (sample 5): Tab and Enter, the speed
   steps and stop (S, X, C), the engine, the sonar and its zoom (R, Alt+R),
   the locks (L, U, J, G, T, Alt+N), the next nav point (N), what the radars
   show (Alt+T, Alt+S), the status pages (F1–F4, I), the Fixer (Alt+I), the
   turret orders (F5–F12), and O and Alt+A whatever they do. P clicks when it
   pauses. The keys held for a while (full ahead and astern, the booster, the
-  gun) don't click, nor do D, V, H, M, B and Esc.
+  gun) don't click, nor do D, V, H, M, B, Esc and the music keys.
 - A lock beeps (sample 7, "lock on") along with the click: a contact's
   whatever torpedo is loaded, with none too (a homing torpedo's lock starts
   then, [6.8](#68-the-players-torpedo-magazine)), and a nav point's.
@@ -1944,3 +1950,14 @@ A scenario's `[CD] Track` n plays the CD's audio track n+1 (1–4; 0 none).
 The tracks are the CD's four audio tracks after its data track; a GOG
 installation keeps them in its CD image (`game.gog`) with its `.ins` cue
 sheet.
+
+- The music plays only when the option "CD Musik" is on at the mission's
+  start.
+- The track repeats. When it has ended, the game starts it again.
+- Alt+1 to Alt+4 start the CD's track 2 to 5 from its beginning, in place of
+  the track that plays. Alt+0 stops the music. Only the digits above the
+  letters do this, not the number pad's, and they do it in the mission's
+  menus too. The keys do nothing in a mission that started with the option
+  off.
+- The choice lasts for the mission. The next mission starts with its own
+  track again.
