@@ -181,8 +181,8 @@ void ConditionSpace::test(float x, float y, float height)
 {
     if (!m_condEnable.isCompleted() || isCompleted())
         return;
-    if (glm::abs(x - m_x) <= m_dimx &&
-        glm::abs(y - m_y) <= m_dimy &&
+    if (x >= m_x && x <= m_x + m_dimx &&
+        y >= m_y - m_dimy && y <= m_y &&
         height >= m_minz && height <= m_maxz)
         ConditionEvent::complete();
 }

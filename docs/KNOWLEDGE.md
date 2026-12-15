@@ -290,6 +290,14 @@ describes when a break condition ends its slot.
   ([5.3](#53-order-slots-and-squadron-events)).
 - A nav point (`typ` 2061) is reached once the player is within 20 m of it.
   Reaching it is the nav point's "destroyed" event.
+- An area (`typ` 2060) is a rectangle of the map with a range of heights.
+  `px`, `py` is one corner of the rectangle. The rectangle reaches `dimx`
+  cells from there towards greater x and `dimy` cells towards smaller y.
+  `minz` and `maxz` are metres over the ground. The player enters the area
+  when the boat is inside the rectangle and its height over the ground is
+  within the range. Entering is the area's "destroyed" event and happens
+  once. An area with a condition of its own counts only after that
+  condition is met.
 - "Objective achieved" on an objective that can only fail (wccond 5) means
   "not failed yet" (the waves in S01301 and S01805, the sensor areas in
   S00405). wccond 2 on a nav point means "reached".
@@ -362,7 +370,9 @@ describes when a break condition ends its slot.
   85, 139 near NAV B after about 32 s. Its patrol there ends while the
   player has not entered area 2050. If the player is not in the area when
   the scout arrives, the scout leaves for cell 93, 8 at its full speed and
-  waits there for good.
+  waits there for good. Area 2050 covers the cells 82 to 94 in x and 123 to
+  142 in y. Its nearest edge is 35 cells (560 m) from the player's start, so
+  the player has to average about 63 km/h to be in time.
 - S01101: the patrol of bomber 2052 after the escort (slot 2) pairs "special
   boat arrived" with code 47, so that bomber never returns to the POLAR.
   Bomber 2053 has code 0 there and returns.

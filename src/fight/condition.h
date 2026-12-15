@@ -120,6 +120,9 @@ private:
 };
 
 
+// An area of the map (typ 2060) that the player enters (docs/KNOWLEDGE.md 2.5). The area is a
+// rectangle with one corner at x, y: it reaches dimx from there towards greater x and dimy
+// towards smaller y, and from minz to maxz over the ground. All lengths are in metres.
 class ConditionSpace : public ConditionEvent
 {
 public:
@@ -127,6 +130,8 @@ public:
 
 public:
     Condition* condEnable() { return &m_condEnable; }
+    // completes the event if the area is enabled and the point lies in it; height is the
+    // point's height over the ground
     void test(float x, float y, float height);
 
 private:

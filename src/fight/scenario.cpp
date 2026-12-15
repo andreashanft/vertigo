@@ -383,12 +383,13 @@ Scenario::Scenario(const String &name) :
             {
                 if (m_file.value("pz").toInt() != 0)
                     loadIssue("unhandled: space with pz != 0");
+                // px, py, dimx and dimy are cells; minz and maxz are metres over the ground
                 ConditionSpace *space = m_conditionManager.addCondSpace(m_file.value("px").toInt()*m_surface.scale().x,
                                                                         m_file.value("py").toInt()*m_surface.scale().y,
                                                                         m_file.value("dimx").toInt()*m_surface.scale().x,
                                                                         m_file.value("dimy").toInt()*m_surface.scale().y,
-                                                                        m_file.value("minz").toInt()*m_surface.scale().z,
-                                                                        m_file.value("maxz").toInt()*m_surface.scale().z);
+                                                                        m_file.value("minz").toInt(),
+                                                                        m_file.value("maxz").toInt());
                 entry.condTrigger = space->condEnable();
                 entry.condSignal = space;
             }
