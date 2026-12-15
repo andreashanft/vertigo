@@ -142,6 +142,11 @@ add_executable(breakconditiontest breakconditiontest.cpp)
 target_include_directories(breakconditiontest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 add_test(NAME breakcondition COMMAND breakconditiontest)
 
+# fight::startDefence: a unit's armour and energy defence at the start of a mission
+add_executable(defencetest defencetest.cpp)
+target_include_directories(defencetest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME defence COMMAND defencetest)
+
 # gfx::VectorFont, the large silver font redrawn as vectors
 add_executable(vectorfonttest
     vectorfonttest.cpp

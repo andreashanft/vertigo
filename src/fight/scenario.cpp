@@ -794,7 +794,10 @@ void Scenario::update(float elapsedTime)
             }
         }
         if (ActiveObject *unit = dynamic_cast<ActiveObject *>(object.get()))
+        {
             unit->rechargeEnergy(elapsedTime);
+            unit->updateParalysis();
+        }
         object->update(elapsedTime);
     }
 

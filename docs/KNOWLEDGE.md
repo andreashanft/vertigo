@@ -185,7 +185,13 @@ most 0.15 rad/s and climb at most 5°. Their orders are in
   135 tanks) and 1 on nearly all towers, mines and turrets.
 - `diff`: the lowest difficulty at which the unit exists; a missing key is 0.
 - `inte` and `eint`: the unit's armour and energy defence in percent of its
-  type's.
+  type's. Below 100 the unit starts damaged, and its full values stay the
+  type's: the two bars beside the locked target, which show what is left of
+  the armour and of the energy defence, start lower. The first Biont scout
+  of S01101, for example, has `inte = 60` and `eint = 20`. From 100 on the
+  full values grow with the percentage and the bars start full. The values
+  in use run from 10 to 1000 for `inte` and from 0 to 600 for `eint`. A unit
+  with `eint = 0` starts paralysed ([5.17](#517-paralysis)).
 - `eng`: the engine model 0–5 ([4.2](#42-the-energy-pool)); the object files'
   `[Engine] Type` is never read.
 - `gun`, `tor`, `ntor`: the gun model, the torpedo type and the number of
@@ -253,7 +259,7 @@ describes when a break condition ends its slot.
 | destroy | armour below zero | 2, 5, 9 |
 | attack | first hit by another unit | 3 |
 | identify | sonar | 4 |
-| paralyze | energy defence below zero ([5.17](#517-paralysis)) | 6 |
+| paralyze | energy defence below zero, or none from the start ([5.17](#517-paralysis)) | 6 |
 | finish ("ist angekommen") | own GotoWithArrive reaches its point | 7 |
 | board ("wurde infiltriert") | target of another unit's GotoWithInfiltrate | 8 |
 
@@ -1114,6 +1120,14 @@ with it; a big ship stops dead; buildings have no energy defence to collapse.
 None of them blows up. Paralysis effectively needs the Flash or Leech
 torpedoes; gun shock damage is far below the shock shields.
 
+A unit that the scenario gives no energy defence (`eint = 0`) is paralysed
+without a hit, as soon as it runs: its paralysed event completes and it
+stops in the same way. 23 units start like this: the anarchist scout of
+S01001, whose cargo is a "helpless guy", a bomber in S02002, a gun tower in
+S02201, and boats and bombers in S02202 (11), S02203 (7) and S02204 (2).
+21 of them also start with 10 or 20 % of their armour. None of them has
+an objective of its own.
+
 ## 6. Weapons
 
 ### 6.1 Gun models
@@ -1546,7 +1560,9 @@ darkened ground under a building or tower turns light again (the flattened
 ground stays). Under fire a building shows 5 to 11 small explosions (entry
 8, 5 or 0, one, two and one in four) on its side towards the player within
 1.5 s, sized 0.05 to 0.1 of its radius, when its armour falls below 40 % and
-again below 20 %. Ground plans can't be destroyed.
+again below 20 % of its type's full armour. A building that starts below one
+of the two levels (`inte`, [2.3](#23-unit-keys)) shows nothing for that
+level. Ground plans can't be destroyed.
 
 ### 7.7 Big ships' destruction
 
