@@ -111,7 +111,8 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
     ConditionEvent *condFailure = NULL;
     if (entry.absent)
     {
-        // "destroy all of these" stays achievable; the other kinds need any one member, so it just isn't one
+        // "destroy all of these" stays achievable; an absent unit can do no other part, so the
+        // objective goes without it
         if (wccond != 2 && wccond != 9)
             return;
         m_absentEvents.emplace_back();
@@ -175,9 +176,10 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
         }
         else
         {
+            // the objective is achieved once every unit that has it has done its part
+            // (docs/KNOWLEDGE.md 2.5)
             cond = &m_condObjectives.at(objective);
-            if (wccond == 2 || wccond == 9)
-                cond->setLimit(cond->limit() + 1);
+            cond->setLimit(cond->limit() + 1);
         }
         condSuccess->addDependency(cond);
     }
@@ -198,12 +200,17 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
             if (wccond == 9)
                 cond->setLimit(cond->limit() + 1);
         }
-        condFailure->addDependency(cond);
         if (wccond == 6 || wccond == 8)
         {
-            condSuccess->addDependency(cond, false);
-            cond->setLimit(2);
+            // the unit's loss fails the objective only while the unit is not yet paralysed or
+            // boarded; the objective's other units fail it on their own
+            Condition *lost = addCondition(2);
+            condFailure->addDependency(lost);
+            condSuccess->addDependency(lost, false);
+            lost->addDependency(cond);
         }
+        else
+            condFailure->addDependency(cond);
     }
 }
 

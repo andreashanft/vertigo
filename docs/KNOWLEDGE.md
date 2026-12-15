@@ -298,6 +298,18 @@ describes when a break condition ends its slot.
   within the range. Entering is the area's "destroyed" event and happens
   once. An area with a condition of its own counts only after that
   condition is met.
+- Several units can have the same objective (`wccond<n>` on each of them).
+  The objective is achieved once every one of them has done its part, and it
+  has failed as soon as one of them has failed. A unit's part depends on its
+  `wccond`. With 1 the unit has appeared, which means that its own condition
+  is met. With 2 it is destroyed, with 3 attacked and with 4 identified.
+  With 5 the part counts as done until the unit is destroyed, which fails
+  it. With 6, 7 and 8 the unit is paralysed, has arrived or is boarded, and
+  the part fails if the unit is destroyed before that. With 9 the part is
+  done once the unit is destroyed and counts as failed until then; only
+  secondary objectives use 9. The mission's primary objectives (0 to 7)
+  combine in the same way: the mission is accomplished once each of them is
+  achieved.
 - "Objective achieved" on an objective that can only fail (wccond 5) means
   "not failed yet" (the waves in S01301 and S01805, the sensor areas in
   S00405). wccond 2 on a nav point means "reached".
@@ -373,6 +385,10 @@ describes when a break condition ends its slot.
   waits there for good. Area 2050 covers the cells 82 to 94 in x and 123 to
   142 in y. Its nearest edge is 35 cells (560 m) from the player's start, so
   the player has to average about 63 km/h to be in time.
+- S01101: objective 0 belongs to the Biont scout (paralysed), to the special
+  boat 2051 (not destroyed) and to area 2058 (appeared). The area appears
+  when the special boat has arrived back at the POLAR. So the mission is
+  accomplished then, and not when the scout is paralysed.
 - S01101: the patrol of bomber 2052 after the escort (slot 2) pairs "special
   boat arrived" with code 47, so that bomber never returns to the POLAR.
   Bomber 2053 has code 0 there and returns.

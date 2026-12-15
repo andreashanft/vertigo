@@ -28,7 +28,11 @@ Missions and the campaign:
 - Whether the training boats have Titanium Armor (their setups' armour 3,
   counted from 0 like the other items; KNOWLEDGE.md 12.4).
 - Whether the autopilot menu lists the start station.
-- `wccond 9` (56 units, s00303 and s02006 among them).
+- `wccond 9` (56 units, s00303 and s02006 among them). In the original such
+  an objective counts as failed until its units are destroyed and as
+  achieved from then on (KNOWLEDGE.md 2.5). Vertigo raises both "achieved"
+  and "failed" when they are destroyed. Which units and messages wait for
+  these states, and what has to change, is open.
 - Whether a slot with a break condition ends on its own (T5).
 - A squadron is the units with the same name. Where several big ships share
   one (the six freighters of Rette Hilfstransport, the two of S01203), the
