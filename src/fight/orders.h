@@ -29,7 +29,7 @@
 namespace fight {
 
 
-class Condition;
+class BreakCondition;
 class Object;
 class Scenario;
 class SimpleBoat;
@@ -60,9 +60,9 @@ struct OrderSlot
     // the heading car stands for, in radians (0 is +y, increasing to the right)
     float yaw() const;
 
-    // the order ends early once this is met ("stop when", o<N>bccond...)
+    // the break condition ends the order early (o<N>bccond...); nullptr if it can never be met
     int cond1 = 0, dep1 = 0, ref1 = -1, op = 0, cond2 = 0, dep2 = 0, ref2 = -1, del = 0;
-    Condition *breakCondition = nullptr;
+    BreakCondition *breakCondition = nullptr;
 
     static String name(int type);
     static bool isImplemented(int type);
@@ -120,6 +120,12 @@ private:
 
     void start(int slot);
     void next();
+    // Returns whether the unit runs the slot. It skips an empty slot, and a boat also skips a
+    // cardinal order.
+    bool runs(const OrderSlot &slot) const;
+    // Returns whether the break conditions have ended every slot that the unit runs. A slot that
+    // its break condition has ended stays ended.
+    bool everySlotBroken() const;
 
     // --- flying
     // the game's cells and the unit's size set how near is "there" and where it starts slowing down
@@ -197,6 +203,7 @@ private:
     SimpleBoat *m_boat;  // nullptr if the unit can't move
     std::vector<OrderSlot> m_slots;
     int m_current;
+    bool m_broken = false;   // the break conditions have ended every slot: the unit holds for good
     float m_startTime;
     Vector3D m_point;    // current patrol point
     float m_pointTime;   // when the patrol began or resumed: past the time to fly the radius, a new point every frame

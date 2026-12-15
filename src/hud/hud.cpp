@@ -458,13 +458,9 @@ void HUD::start(fight::Scenario *scenario)
     updateStick();
     m_pages->close();
     m_scenario->headMotion().setStrength(headMotion());
-    // the CD's audio tracks, as the game data import copies them out of the CD image, at half
-    // the volume (CD audio is mastered louder than the game's sounds)
-    if (m_scenario->cdTrack() > 0 && sfx::Music::isEnabled()) {
-        char name[32];
-        std::snprintf(name, sizeof(name), "sfx:cd/track%02d.wav", m_scenario->cdTrack());
-        m_music.play(util::DataPath::resolve(name), 0.5f);
-    }
+    // The mission's CD track plays as its music.
+    if (m_scenario->cdTrack() > 0 && sfx::Music::isEnabled())
+        playMusic(m_scenario->cdTrack());
 #if defined(SDL_PLATFORM_IOS)
     // on the iPad without a keyboard and a game controller the touch controls are there at once
     if (!g_touchControlsChecked)
@@ -1003,6 +999,17 @@ bool HUD::drawModel(double pixelRatio)
 }
 
 
+// The CD's audio tracks are files of the game data, as the game data import copies them out of
+// the CD image. They play at half the volume, as CD audio is mastered louder than the game's
+// sounds.
+void HUD::playMusic(int cdTrack)
+{
+    char name[32];
+    std::snprintf(name, sizeof(name), "sfx:cd/track%02d.wav", cdTrack);
+    m_music.play(util::DataPath::resolve(name), 0.5f);
+}
+
+
 // the keyboard: the touch controls go
 void HUD::keyPressEvent(input::KeyEvent *e)
 {
@@ -1020,6 +1027,20 @@ void HUD::press(input::KeyEvent *e)
     // O and Alt+A click whatever they do (sample 5)
     if (e->key() == input::Key_O || (e->key() == input::Key_A && (e->modifiers() & ~input::KeypadModifier) == input::AltModifier))
         sfx::SampleMap::get(sfx::Sample::Click).play();
+
+    // Alt+1 to Alt+4 play the CD's audio tracks 2 to 5 and Alt+0 stops the music, with the digits
+    // above the letters only and whatever menu is open; the keys do nothing while the option
+    // "CD music" is off
+    if (e->modifiers() == input::AltModifier && e->key() >= input::Key_0 && e->key() <= input::Key_4)
+    {
+        if (!sfx::Music::isEnabled())
+            return;
+        if (e->key() == input::Key_0)
+            m_music.stop();
+        else
+            playMusic(e->key() - input::Key_0 + 1);
+        return;
+    }
 
     // the turret and autopilot menus only take digits, Esc and O; everything else still steers the boat
     const bool turretMenu = m_menu->page() != MissionMenu::Page::None && !m_menu->pauses();

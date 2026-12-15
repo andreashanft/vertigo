@@ -185,6 +185,8 @@ private:
     void updateViewStick(float elapsedTime);
     void pinch(double distance);
     void menuAction(int action);
+    // plays one of the CD's audio tracks (2 to 5) as the mission's music, from its start
+    void playMusic(int cdTrack);
     input::KeyEvent buttonKey(input::Button button);
     // keys from any source; the keyboard's also hide the touch controls
     void press(input::KeyEvent *);

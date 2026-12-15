@@ -101,8 +101,12 @@ public:
     int shockShield() const { return m_shockShield; };
     int kineticShieldMax() const { return m_kineticShieldMax; };
     int shockShieldMax() const { return m_shockShieldMax; };
-    // the scenario's armour (inte) and energy defence (eint) of the unit, in percent of its type's
+    // The scenario's armour (inte) and energy defence (eint) of the unit, in percent of its type's
+    // (docs/KNOWLEDGE.md 2.3). Below 100 % the unit starts damaged: the full values stay.
     void setDefence(int armour, int energy);
+    // Paralyses a unit that the scenario gives no energy defence (eint 0), the first time the unit
+    // runs (docs/KNOWLEDGE.md 5.17). The scenario calls it for every unit that is enabled and awake.
+    void updateParalysis();
 
     const Vector3D& velocity() const { return m_velocity; }
 
@@ -144,9 +148,10 @@ public:
     // anything else blows up and is gone); as its armour was never taken down, it doesn't count
     // as destroyed for the mission's conditions (docs/ROADMAP.md, appendix J)
     void explode();
-    // an Explode order: the destruction sequence (a boat's or a building's, docs/ROADMAP.md,
-    // appendix R; tanks and towers ignore it, anything else blows up at once), without counting as
-    // destroyed for the mission's conditions
+    // An Explode order: the unit runs its destruction sequence (a boat's or a building's). Tanks
+    // and towers ignore the order, and any other unit blows up at once. The unit counts as
+    // destroyed for the mission's conditions when it is gone, as after a destruction by fire
+    // (docs/KNOWLEDGE.md 5.12).
     void wreck();
     bool isTumbling() const { return m_tumbling; }
     // destroyed, or on the way to it in a destruction sequence
@@ -190,6 +195,10 @@ protected:
     // the explosions and debris shared by destroy() and explode(), and the going
     void blowUp(int explosions);
     void vanish();
+    // The unit's energy defence is used up: the unit's paralysed event completes, the mission log
+    // names the unit if the mission asks for the event, and the unit stops as explode() describes.
+    // A building, which has no energy defence, and a unit that is already paralysed do nothing.
+    void collapseEnergyDefence();
     // starts the paralysed drift; false if the unit can't (then it blows up and vanishes)
     virtual bool startTumbling() { return false; }
     // starts the destruction sequence; false if the unit has none (then it blows up at once)
@@ -255,6 +264,7 @@ protected:
     int m_groundX = -1, m_groundY = -1;
     bool m_hitHard = false;        // a building's armour below 40 %, and below 20 %
     bool m_hitHarder = false;
+    bool m_startsParalysed = false;
     struct LaterExplosion
     {
         float time;

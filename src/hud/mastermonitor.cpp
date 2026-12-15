@@ -89,7 +89,9 @@ void MasterMonitor::draw()
                 txtAction = txt::StringTable::get(torpedo->isSpent() ? txt::Fight78 : txt::Fight77);
             else if (object->isDying())
                 txtAction = txt::StringTable::get(txt::Fight72);
-            else if (object->eventParalyze()->isCompleted() && object->shockShield() < 0)
+            // (a hit that paralyses a unit leaves its energy defence below zero, and a unit that
+            // starts paralysed has none)
+            else if (object->eventParalyze()->isCompleted() && object->shockShield() <= 0)
                 txtAction = txt::StringTable::get(txt::Fight81);
             else if (object->orders())
                 txtAction = txt::StringTable::get(object->orders()->activity());

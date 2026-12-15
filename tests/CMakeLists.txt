@@ -1,6 +1,7 @@
 # Tests of the game's own types: strings, data values and dates, images and colours, the parsers
 # of the text formats, the files of sections and values, JSON, CD images, the hash that checks
-# downloads, the mission's steps, the units' contact spheres and the vector font
+# downloads, the mission's steps, the units' contact spheres, their arrival at a point, the order
+# slots' break conditions and the vector font
 
 # util::String, txt::Value and util::DateTime
 add_executable(stringtest
@@ -125,6 +126,26 @@ elseif(TARGET glm::glm)
     target_link_libraries(contacttest glm::glm)
 endif()
 add_test(NAME contact COMMAND contacttest)
+
+# fight::hasArrived tells when a unit has arrived at the point of an order.
+add_executable(arrivaltest arrivaltest.cpp)
+target_include_directories(arrivaltest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+if(TARGET glm::glm-header-only)
+    target_link_libraries(arrivaltest glm::glm-header-only)
+elseif(TARGET glm::glm)
+    target_link_libraries(arrivaltest glm::glm)
+endif()
+add_test(NAME arrival COMMAND arrivaltest)
+
+# fight::conditionOutcome and fight::BreakCondition tell when an order slot's break condition ends it.
+add_executable(breakconditiontest breakconditiontest.cpp)
+target_include_directories(breakconditiontest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME breakcondition COMMAND breakconditiontest)
+
+# fight::startDefence gives a unit's armour and energy defence at the start of a mission.
+add_executable(defencetest defencetest.cpp)
+target_include_directories(defencetest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME defence COMMAND defencetest)
 
 # gfx::VectorFont, the large silver font redrawn as vectors
 add_executable(vectorfonttest

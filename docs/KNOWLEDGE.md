@@ -155,7 +155,8 @@ block touches the side of its reference block, with right as +x and front as
 +y (the half-hulls' open seam at +x confirms this); a turret stands at
 `RelativePositionX/Y` on the hull surface below it (`Z` +1000) or hangs under
 it (`Z` −1000), turned by `Alpha` counter-clockwise from the bow, at its own
-`[Size] Scale`/32. The mission position is the middle of the hull. The block
+`[Size] Scale`/32. The mission position is the origin of the first block,
+which is the bow of a freighter ([5.16](#516-big-ships)). The block
 layout is inferred from the data. The turrets are the bombers' kind and
 follow the ship's order ([5.16](#516-big-ships)).
 
@@ -184,7 +185,13 @@ most 0.15 rad/s and climb at most 5°. Their orders are in
   135 tanks) and 1 on nearly all towers, mines and turrets.
 - `diff`: the lowest difficulty at which the unit exists; a missing key is 0.
 - `inte` and `eint`: the unit's armour and energy defence in percent of its
-  type's.
+  type's. Below 100 the unit starts damaged, and its full values stay the
+  type's: the two bars beside the locked target, which show what is left of
+  the armour and of the energy defence, start lower. The first Biont scout
+  of S01101, for example, has `inte = 60` and `eint = 20`. From 100 on the
+  full values grow with the percentage and the bars start full. The values
+  in use run from 10 to 1000 for `inte` and from 0 to 600 for `eint`. A unit
+  with `eint = 0` starts paralysed ([5.17](#517-paralysis)).
 - `eng`: the engine model 0–5 ([4.2](#42-the-energy-pool)); the object files'
   `[Engine] Type` is never read.
 - `gun`, `tor`, `ntor`: the gun model, the torpedo type and the number of
@@ -204,8 +211,9 @@ most 0.15 rad/s and climb at most 5°. Their orders are in
 
 Each movable has up to 8 order slots `o<N>…` (N = 0–7), e.g. `o0typ`,
 `o0refx`. Every slot has a break condition: `o<N>bccond1/2`, `o<N>bcdep1/2`,
-`o<N>bcref1/2`, `o<N>bcop`, `o<N>bcdel`. Condition code 47 (or 0 in older
-files) means "no condition".
+`o<N>bcref1/2`, `o<N>bcop`, `o<N>bcdel`. [2.5](#25-conditions-and-events)
+describes a condition's codes and [5.3](#53-order-slots-and-squadron-events)
+describes when a break condition ends its slot.
 
 | otyp | Name | Keys | Movables (slots) / scenarios |
 |---|---|---|---|
@@ -251,7 +259,7 @@ files) means "no condition".
 | destroy | armour below zero | 2, 5, 9 |
 | attack | first hit by another unit | 3 |
 | identify | sonar | 4 |
-| paralyze | energy defence below zero ([5.17](#517-paralysis)) | 6 |
+| paralyze | energy defence below zero, or none from the start ([5.17](#517-paralysis)) | 6 |
 | finish ("ist angekommen") | own GotoWithArrive reaches its point | 7 |
 | board ("wurde infiltriert") | target of another unit's GotoWithInfiltrate | 8 |
 
@@ -263,7 +271,54 @@ files) means "no condition".
   every unit of the faction is destroyed, 39 its negation, 2 any unit of the
   faction attacked. A faction without units is never destroyed, so it counts
   as alive.
-- 0 and 47 both mean "no condition", in either slot.
+- A condition has two codes (`bccond1`, `bccond2`), an operation (`bcop`)
+  and a delay in seconds (`bcdel`). A unit has one that lets it appear, a
+  radio message has one that plays it, and every order slot has one that
+  ends it. Operation 0 needs both codes to hold. Operation 1 needs one of
+  them. A condition with any other operation is never met.
+- Code 0 always holds and code 47 never holds. The table shows what the two
+  mean beside a code that names an event.
+
+  | Codes | Operation 0 | Operation 1 |
+  |---|---|---|
+  | 0 and 0 | met at once | met at once |
+  | an event and 0 | met when the event's code holds | met at once |
+  | an event and 47 | never met | met when the event's code holds |
+  | 0 and 47 | never met | met at once |
+  | 47 and 47 | never met | never met |
+
+- The game checks a condition once a frame. The first check at which the
+  codes hold starts the delay. The condition is met at the first check after
+  the delay has passed, which is one frame later at the earliest. A condition
+  that is met stays met.
+- The game checks a unit's and a radio message's condition from the
+  mission's start. It checks an order slot's condition only while the slot is
+  the unit's current one
+  ([5.3](#53-order-slots-and-squadron-events)).
+- A nav point (`typ` 2061) is reached once the player is within 20 m of it.
+  Reaching it is the nav point's "destroyed" event.
+- The player (`typ` 2057) starts at the corner of the cell, at `px`, `py`
+  itself. Every other unit starts in the middle of its cell.
+- An area (`typ` 2060) is a rectangle of the map with a range of heights.
+  `px`, `py` is one corner of the rectangle. The rectangle reaches `dimx`
+  cells from there towards greater x and `dimy` cells towards smaller y.
+  `minz` and `maxz` are metres over the ground. The player enters the area
+  when the boat is inside the rectangle and its height over the ground is
+  within the range. Entering is the area's "destroyed" event and happens
+  once. An area with a condition of its own counts only after that
+  condition is met.
+- Several units can have the same objective (`wccond<n>` on each of them).
+  The objective is achieved once every one of them has done its part, and it
+  has failed as soon as one of them has failed. A unit's part depends on its
+  `wccond`. With 1 the unit has appeared, which means that its own condition
+  is met. With 2 it is destroyed, with 3 attacked and with 4 identified.
+  With 5 the part counts as done until the unit is destroyed, which fails
+  it. With 6, 7 and 8 the unit is paralysed, has arrived or is boarded, and
+  the part fails if the unit is destroyed before that. With 9 the part is
+  done once the unit is destroyed and counts as failed until then; only
+  secondary objectives use 9. The mission's primary objectives (0 to 7)
+  combine in the same way: the mission is accomplished once each of them is
+  achieved.
 - "Objective achieved" on an objective that can only fail (wccond 5) means
   "not failed yet" (the waves in S01301 and S01805, the sensor areas in
   S00405). wccond 2 on a nav point means "reached".
@@ -272,8 +327,10 @@ files) means "no condition".
   the end of its destruction sequence ([7.4](#74-a-boats-destruction)); the
   player's boat at once. A big ship counts as destroyed when its first block
   is gone ([7.7](#77-big-ships-destruction)).
-- A unit set off by an Explode order is not destroyed for the mission's
-  conditions: its armour is untouched ([5.12](#512-gotowithinfiltrate-and-explode)).
+- A unit set off by an Explode order counts as destroyed in the same way,
+  when it is gone at the end of its sequence
+  ([5.12](#512-gotowithinfiltrate-and-explode)). The mission log shows the
+  same "destroyed" line for it.
 - The squadron events: "attacked" on the first hit on any of its units,
   "arrived" and "boarded" once every unit has, "destroyed" once every one is
   destroyed.
@@ -328,7 +385,34 @@ files) means "no condition".
   *and* faction 1 alive, but every pirate is faction 5. A faction without
   units counts as alive, so the line plays at its delay.
 - S00705: only the player can destroy Marquez; what Schwartz (2066)
-  infiltrates is open (TODO.md T5).
+  infiltrates is open (TODO.md T5). The break condition of his first
+  infiltration (slot 1) pairs "Marquez destroyed" with code 47 under
+  operation 0, so it is never met; the conditions of his later slots pair it
+  with code 0.
+- S01101: the Biont scout (2048) leaves its start at once and reaches cell
+  85, 139 near NAV B after about 32 s. Its patrol there ends while the
+  player has not entered area 2050. If the player is not in the area when
+  the scout arrives, the scout leaves for cell 93, 8 at its full speed and
+  waits there for good. Area 2050 covers the cells 82 to 94 in x and 123 to
+  142 in y. Its nearest edge is 35 cells (560 m) from the player's start, so
+  the player has to average about 63 km/h to be in time.
+- S01101: objective 0 belongs to the Biont scout (paralysed), to the special
+  boat 2051 (not destroyed) and to area 2058 (appeared). The area appears
+  when the special boat has arrived back at the POLAR. So the mission is
+  accomplished then, and not when the scout is paralysed.
+- S01101: the patrol of bomber 2052 after the escort (slot 2) pairs "special
+  boat arrived" with code 47, so that bomber never returns to the POLAR.
+  Bomber 2053 has code 0 there and returns.
+- A few more slots pair an event with code 47 under operation 0, so their
+  break condition is never met and they end only when their time is up. The
+  gun tower "pr-geschütz M02" of S00701 (2072), S00702 and S00703 (2050)
+  goes on fighting when its control unit is destroyed. The five tanks 2066,
+  2097, 2101, 2102 and 2107 of S00404 stay in their third slot. The other
+  slots are slot 1 of 2075 in S01303, slot 0 of 2057, 2091 and 2109 in
+  S01501, slot 0 of 2093 in S02003 and slot 2 of 2104 in S02004.
+- Radio message 5130 of S02205 pairs its event with code 47 under
+  operation 0 and never plays. Radio message 5120 of S01308 pairs its event
+  with code 0 under operation 1 and plays after its delay of 5 s.
 - STRAI3's freight containers name a reference cell 23 cells away, on a steep
   slope, and hang at its height, one of them over another
   ([3.2](#32-buildings-and-the-ground-under-them)).
@@ -419,6 +503,12 @@ keeps 1.9 of it clamped to the texture. The model files carry no normals.
   stays.
 - **The height map** places the boat at s00202's start 57–60 m over ground
   at 48 m, and at s00101's start 57 m over the ground.
+- **A height is the pixel's palette index**, not its brightness. The game
+  never looks at the height map's palette. In 29 of the 31 maps the palette
+  runs from black to white, so a brighter pixel is higher ground. In
+  SUR00301 and SUR01101 the palette runs from white to black: there the
+  dark pixels of the picture are the high ground and the bright ones the
+  canyons.
 
 ### 3.3 Currents
 
@@ -646,8 +736,8 @@ and the `u` key ([9.8](#98-target-lock-and-keys)).
 
 ### 5.3 Order slots and squadron events
 
-Order slots end in two ways: the break condition is checked every frame, and
-the orders finish on their own (Wait, Patrol, Attack, Ambush, Escort,
+Order slots end in two ways: the slot's break condition ends it, and the
+orders finish on their own (Wait, Patrol, Attack, Ambush, Escort,
 CardinalPatrol and CardinalAttack after `dur`, Goto and GotoWithArrive at
 their point, GotoWithInfiltrate once the boat has sat at its target for
 `dur` seconds, when the target counts as boarded). A unit's 8 slots are taken
@@ -655,6 +745,31 @@ in turn, skipping empty ones, round and round. Boats skip CardinalPatrol and
 CardinalAttack slots at once; a tower's Wait faces the centre of its last
 cardinal order. The squadron events are in
 [2.5](#25-conditions-and-events).
+
+A unit checks the break condition of its current slot once a frame, by the
+rules of [2.5](#25-conditions-and-events). It does not check while it is
+paralysed or being destroyed. The other slots' conditions are not checked.
+This has four consequences:
+
+- The codes count as they are while the slot runs. A slot that ends "while
+  unit X is not destroyed" ends when the slot becomes the current one and X
+  still lives. If X is destroyed before the slot's turn, the condition is
+  never met and the slot runs its time.
+- The delay starts when the slot is the current one and the codes hold, not
+  when the event happens.
+- A check ends one slot at most, so the slot that follows runs for one frame
+  at least. A slot whose condition has the codes 0 and 0 ends one frame after
+  it begins. The scenarios have such slots: the first Wait of S01101's Biont
+  scout (2048) and of its two bombers (2052, 2053), and the Goto that follows
+  the 35 s patrol of eight Biont bombers in S02204, who therefore patrol
+  without a break.
+- A condition that has ended its slot stays met. When the slot comes round
+  again, its first check ends it. A unit whose slots have all ended this way
+  begins an order afresh on every frame. A tower in that state turns to the
+  centre of its cardinal order and never takes a target, because each new
+  beginning drops the target before the turret tracks it. The two defence
+  towers 2054 and 2056 of S00101 and S00102 are in that state from the
+  start: their only slot has the codes 0 and 0, so they never fire.
 
 ### 5.4 Turning and banking
 
@@ -801,11 +916,22 @@ speed, slower over the last 75 m and never faster than 1.1 times the
 escorted unit (so the escort of a unit standing still doesn't move), counts
 as in place within its hull, 1.25 cells or its top speed in a second, and
 then matches the escorted unit's heading, pitch and speed, pulled into its
-place; it leaves formation beyond 1.3 of that. It doesn't look for targets:
+place; it leaves formation beyond 1.3 of that. In formation the place keeps
+within the order's heights (`mih`, `mah`) over the ground under it. It doesn't
+look for targets:
 it takes on whoever hits it, whoever hits its charge, or the first of its
 charge's attackers it detects, all at double range, and fights only within
 `ran` (150 m) of its place; the order ends when the escorted unit is
 destroyed.
+
+The escort of a big ship measures its place from the box of the ship's first
+block, not from the whole hull. The squadron leader of S01002 (offsets 0,
+−20, −20 m) flies 12 m to starboard of the freighter's bow block and 35 m
+behind that block's origin, beside the forward hull and below it. An escort
+that is still closing in when the ship gets under way trails its place: its
+speed falls with its distance from the place, so at the freighter's 27 km/h
+the leader stays 44 m behind its place, 79 m behind the bow block's origin.
+It takes its place when the ship stops.
 
 ### 5.12 GotoWithInfiltrate and Explode
 
@@ -819,10 +945,18 @@ destroyed.
   unless the unit has been boarded by then; 1 waits to be boarded and
   explodes `dur` seconds after that; 2 explodes when `dur` is over no matter
   what. The order freezes the boat where it is. The explosion is the
-  destruction sequence of a destroyed unit ([7.4](#74-a-boats-destruction));
-  the armour is untouched, so the unit is not "destroyed" for the mission's
-  conditions. Of the ground units only buildings follow an Explode order; a
-  big ship's Explode is its block sequence ([7.7](#77-big-ships-destruction)).
+  destruction sequence of a destroyed unit ([7.4](#74-a-boats-destruction)).
+  The unit counts as destroyed for the mission's conditions and objectives
+  when the sequence ends, although its armour is untouched. Of the ground
+  units only buildings follow an Explode order; a big ship's Explode is its
+  block sequence ([7.7](#77-big-ships-destruction)).
+- The missions use the Explode order as a switch for their objectives. In
+  S00401 the gas tanks wait for the distributor's destruction and then blow
+  up, which achieves the objective "destroy all gas tanks". In S00202 the
+  control unit blows up 10 s after the saboteur has boarded it, which fails
+  the objective that protects it. S02004 has two hidden buildings named
+  "wc14succeed" and "wc15failed" that blow up to achieve one objective and
+  to fail another.
 
 ### 5.13 Bombers and their turrets
 
@@ -936,16 +1070,46 @@ keys.
 
 ### 5.16 Big ships
 
-A big ship's orders differ from a boat's: Patrol and Attack take it to the
-order's cell centre at `mih` over the ground, where it stops once within reach
-and waits out `dur` (so the Big Fat Mama, whose patrol is its own cell, never
-moves); Escort, Ambush, the cardinal orders and GotoWithInfiltrate leave it
-where it is (no scenario gives a big ship an Escort or GotoWithInfiltrate);
-Wait, Goto and GotoWithArrive work as for boats, and Explode runs its block
-sequence ([7.7](#77-big-ships-destruction)). Its turrets are the bombers'
-kind ([5.13](#513-bombers-and-their-turrets)), on the blocks
-(`BBLOCK*.DES`), handed the ship's order the same way; they blow up with
-their block.
+A big ship's orders differ from a boat's:
+
+- The mission places the ship by the origin of its first block, which is the
+  bow of a freighter. The other blocks follow behind it: the freighter of
+  S01002 reaches 204 m astern of its position. The points of its orders and
+  its arrival at them refer to the same point of the ship.
+- Goto, GotoWithArrive, Patrol and Attack take it to the order's cell centre.
+  It turns its heading and its pitch straight towards the point. It has no
+  height band ([5.5](#55-flying-to-a-point-and-patrolling)), so it neither
+  climbs over the ground ahead of it nor turns aside.
+- The ground has no effect on a big ship. The mission's start position
+  stands even where the ground under the hull reaches above the hull's
+  lowest point (the U.D.O. of S01001, a freighter of S01302, the Polar of
+  S02204). On its way the ship flies one straight line to its point, and
+  the ground neither lifts nor stops it: the sediment freighter of S00104
+  rises evenly from 88.0 m to 111.0 m over 500 m of way, also where the
+  ground reaches above the bottom of its hull.
+- It counts as there by its horizontal distance from the point alone,
+  whatever its height: within 1.25 cells, its hull radius or the way it flies
+  in a second, whichever is largest. It slows down within 2 cells (or its
+  hull radius) of the point, as a boat does.
+- At the point a Goto takes the next order, and a GotoWithArrive reports
+  "arrived" first. In a Patrol or an Attack the ship stops there and waits
+  out `dur` (so the Big Fat Mama, whose patrol is its own cell, never moves).
+- The point is `hei` (Goto, GotoWithArrive) or `mih` (Patrol, Attack) over
+  the ground plus the depth of the hull below the first block's origin, so
+  the height is that of the hull's bottom. The same holds for the ship's
+  start height. The heights are metres; the map's height scale does not
+  apply to them. The freighter of S01002 (`hei` 30, hull depth 9.8 m) lies
+  39.8 m over the ground.
+- The freighter of S01002 travels at 27 km/h (`vel` 100). It counts as there
+  1.25 cells from the point and comes to rest 0.75 cells from it.
+- Escort, Ambush, the cardinal orders and GotoWithInfiltrate leave it where
+  it is (no scenario gives a big ship an Escort or GotoWithInfiltrate).
+- Wait works as for boats, and Explode runs its block sequence
+  ([7.7](#77-big-ships-destruction)).
+
+Its turrets are the bombers' kind
+([5.13](#513-bombers-and-their-turrets)), on the blocks (`BBLOCK*.DES`),
+handed the ship's order the same way; they blow up with their block.
 
 ### 5.17 Paralysis
 
@@ -962,6 +1126,14 @@ stops where it is and never launches again; a bomber's turrets are paralysed
 with it; a big ship stops dead; buildings have no energy defence to collapse.
 None of them blows up. Paralysis effectively needs the Flash or Leech
 torpedoes; gun shock damage is far below the shock shields.
+
+A unit that the scenario gives no energy defence (`eint = 0`) is paralysed
+without a hit, as soon as it runs: its paralysed event completes and it
+stops in the same way. 23 units start like this: the anarchist scout of
+S01001, whose cargo is a "helpless guy", a bomber in S02002, a gun tower in
+S02201, and boats and bombers in S02202 (11), S02203 (7) and S02204 (2).
+21 of them also start with 10 or 20 % of their armour. None of them has
+an objective of its own.
 
 ## 6. Weapons
 
@@ -1395,7 +1567,9 @@ darkened ground under a building or tower turns light again (the flattened
 ground stays). Under fire a building shows 5 to 11 small explosions (entry
 8, 5 or 0, one, two and one in four) on its side towards the player within
 1.5 s, sized 0.05 to 0.1 of its radius, when its armour falls below 40 % and
-again below 20 %. Ground plans can't be destroyed.
+again below 20 % of its type's full armour. A building that starts below one
+of the two levels (`inte`, [2.3](#23-unit-keys)) shows nothing for that
+level. Ground plans can't be destroyed.
 
 ### 7.7 Big ships' destruction
 
@@ -1694,13 +1868,19 @@ destroyed on its own by shooting at it.
   torpedo, Enter selects the next, H the help, M the radio log, B the
   briefing, Alt+A the autopilot menu, the number pad the outside views
   ([10](#10-views-from-outside)).
+- The key left of 1 switches the engine off and on again. A German keyboard
+  labels it `^`, as the help does. The game reads its keys by their place on
+  the keyboard, not by their label. Vertigo reads this key and the few
+  others that differ between the common layouts by their place, and the
+  rest by their label.
+- Alt+1 to Alt+4 and Alt+0 control the music ([12.5](#125-music)).
 - The commands that set something click (sample 5): Tab and Enter, the speed
   steps and stop (S, X, C), the engine, the sonar and its zoom (R, Alt+R),
   the locks (L, U, J, G, T, Alt+N), the next nav point (N), what the radars
   show (Alt+T, Alt+S), the status pages (F1–F4, I), the Fixer (Alt+I), the
   turret orders (F5–F12), and O and Alt+A whatever they do. P clicks when it
   pauses. The keys held for a while (full ahead and astern, the booster, the
-  gun) don't click, nor do D, V, H, M, B and Esc.
+  gun) don't click, nor do D, V, H, M, B, Esc and the music keys.
 - A lock beeps (sample 7, "lock on") along with the click: a contact's
   whatever torpedo is loaded, with none too (a homing torpedo's lock starts
   then, [6.8](#68-the-players-torpedo-magazine)), and a nav point's.
@@ -1944,3 +2124,14 @@ A scenario's `[CD] Track` n plays the CD's audio track n+1 (1–4; 0 none).
 The tracks are the CD's four audio tracks after its data track; a GOG
 installation keeps them in its CD image (`game.gog`) with its `.ins` cue
 sheet.
+
+- The music plays only when the option "CD Musik" is on at the mission's
+  start.
+- The track repeats. When it has ended, the game starts it again.
+- Alt+1 to Alt+4 start the CD's track 2 to 5 from its beginning, in place of
+  the track that plays. Alt+0 stops the music. Only the digits above the
+  letters do this, not the number pad's, and they do it in the mission's
+  menus too. The keys do nothing in a mission that started with the option
+  off.
+- The choice lasts for the mission. The next mission starts with its own
+  track again.

@@ -54,7 +54,7 @@ shot topos-asylum --new-game --station st0203 --screenshot 3=topos-asylum.png --
 # the depot with a Succubus: the open mission's depot
 shot depot-succubus --open-mission 2052 --screenshot 3=depot-succubus.png --timeout 4
 # the Zorn's cockpit beside the KILLTEK freighter of the second training mission
-shot zorn-freighter strai2 --boat 2051 --cockpit 2d --start 168,98,26,0 --fixed-step --screenshot 1.5=zorn-freighter.png --timeout 2
+shot zorn-freighter strai2 --boat 2051 --cockpit 2d --start 161,98,15,0 --fixed-step --screenshot 1.5=zorn-freighter.png --timeout 2
 
 # the help's controller page (its fourth, H four times), with an Xbox controller's letters, cut
 # out of the window: the help's box, 54 to 577 across and 92 to 406 down of the 640x480 picture

@@ -309,7 +309,9 @@ Scenario::Scenario(const String &name) :
             break;
 
         case TypePlayer:
-            m_position = getPosition();
+            // the player starts at the corner of the cell, the other units in its middle
+            // (docs/KNOWLEDGE.md 2.5)
+            m_position = getPosition(0.0f);
             m_eye = m_position;
             m_yaw = quarterHeading(m_file.value("card").toInt());
             m_height = m_position.z - m_surface.heightAt(m_position.x, m_position.y);
@@ -383,12 +385,13 @@ Scenario::Scenario(const String &name) :
             {
                 if (m_file.value("pz").toInt() != 0)
                     loadIssue("unhandled: space with pz != 0");
+                // px, py, dimx and dimy are cells; minz and maxz are metres over the ground
                 ConditionSpace *space = m_conditionManager.addCondSpace(m_file.value("px").toInt()*m_surface.scale().x,
                                                                         m_file.value("py").toInt()*m_surface.scale().y,
                                                                         m_file.value("dimx").toInt()*m_surface.scale().x,
                                                                         m_file.value("dimy").toInt()*m_surface.scale().y,
-                                                                        m_file.value("minz").toInt()*m_surface.scale().z,
-                                                                        m_file.value("maxz").toInt()*m_surface.scale().z);
+                                                                        m_file.value("minz").toInt(),
+                                                                        m_file.value("maxz").toInt());
                 entry.condTrigger = space->condEnable();
                 entry.condSignal = space;
             }
@@ -399,10 +402,13 @@ Scenario::Scenario(const String &name) :
                 CargoShip *ship = new CargoShip(this, objectDes, info, m_file.value("card").toInt()*glm::quarter_pi<float>());
                 ship->setPicture(CargoShip::pictureFor(desName));
                 object = ship;
-                // high enough for the hull to clear the ground
+                // The mission's position is that of the ship's first block, and hei is the
+                // height of the hull's bottom over the ground there, in metres
+                // (docs/KNOWLEDGE.md 5.16)
                 Vector3D pos = getPosition();
-                pos.z += std::max(20.0f, ship->draught() + 5.0f);
-                object->setPosition(pos);
+                pos.z = m_surface.heightAt(pos.x, pos.y) + m_file.value("hei").toInt() + ship->heightOffset();
+                ship->setPosition(pos);
+                ship->setPosition(pos + (pos - ship->referencePoint()));
             }
             break;
 
@@ -788,7 +794,10 @@ void Scenario::update(float elapsedTime)
             }
         }
         if (ActiveObject *unit = dynamic_cast<ActiveObject *>(object.get()))
+        {
             unit->rechargeEnergy(elapsedTime);
+            unit->updateParalysis();
+        }
         object->update(elapsedTime);
     }
 
@@ -1364,11 +1373,11 @@ void Scenario::markGround()
 }
 
 
-Vector3D Scenario::getPosition()
+Vector3D Scenario::getPosition(float inCell)
 {
     Vector3D pos;
-    pos.x = m_file.value("px").toInt() + 0.5f;
-    pos.y = m_file.value("py").toInt() + 0.5f;
+    pos.x = m_file.value("px").toInt() + inCell;
+    pos.y = m_file.value("py").toInt() + inCell;
     pos.z = m_file.value("pz").toInt() + m_file.value("hei").toInt();
 
     pos *= m_surface.scale();

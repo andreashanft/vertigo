@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 #include "activeobject.h"
+#include "fight/defence.hpp"
 #include "fight/scenario.h"
 #include "sfx/samplemap.h"
 #include "txt/stringtable.h"
@@ -65,11 +66,38 @@ ActiveObject::~ActiveObject()
 void ActiveObject::setDefence(int armour, int energy)
 {
     // (10000000, which makes a type indestructible or immune, stays at least a million)
-    auto scale = [](int value, int percent) {
-        return int(std::min<long long>(std::numeric_limits<int>::max(), (long long)value*percent/100));
-    };
-    m_kineticShield = m_kineticShieldMax = scale(m_kineticShieldMax, armour);
-    m_shockShield = m_shockShieldMax = scale(m_shockShieldMax, energy);
+    const Defence kinetic = startDefence(m_kineticShieldMax, armour);
+    m_kineticShield = kinetic.value;
+    m_kineticShieldMax = kinetic.full;
+    const Defence shock = startDefence(m_shockShieldMax, energy);
+    m_shockShield = shock.value;
+    m_shockShieldMax = shock.full;
+    // a building that starts below 40 % or 20 % of its armour shows no small explosions for a
+    // level that it never passes (docs/KNOWLEDGE.md 7.6)
+    m_hitHard = m_kineticShield < 0.4f*m_kineticShieldMax;
+    m_hitHarder = m_kineticShield < 0.2f*m_kineticShieldMax;
+    // a unit without energy defence is paralysed as soon as it runs (docs/KNOWLEDGE.md 5.17)
+    m_startsParalysed = m_shockShield <= 0;
+}
+
+
+void ActiveObject::updateParalysis()
+{
+    if (!m_startsParalysed)
+        return;
+    m_startsParalysed = false;
+    collapseEnergyDefence();
+}
+
+
+void ActiveObject::collapseEnergyDefence()
+{
+    // buildings have no energy defence to collapse
+    if (m_eventParalyze.isCompleted() || m_groundWreck == GroundWreck::Building)
+        return;
+    m_eventParalyze.complete();
+    m_scenario->logEvent(name(), &m_eventParalyze, txt::Fight8);
+    explode();
 }
 
 
@@ -167,12 +195,8 @@ void ActiveObject::damage(int kinetic, int shock, const Vector3D &position, Acti
     }
     if (m_kineticShield < 0)
         destroy();
-    else if (m_shockShield < 0 && !m_eventParalyze.isCompleted() && m_groundWreck != GroundWreck::Building)
-    {
-        m_eventParalyze.complete();
-        m_scenario->logEvent(name(), &m_eventParalyze, txt::Fight8);
-        explode();
-    }
+    else if (m_shockShield < 0)
+        collapseEnergyDefence();
 
     // (a unit already dying takes no more hits)
     if (attacker && attacker != this && attacker == m_scenario->player() && !wasDying)
@@ -271,6 +295,7 @@ void ActiveObject::wreck()
     {
         blowUp(3);
         vanish();
+        countDestroyed();
     }
 }
 
@@ -485,8 +510,9 @@ bool ActiveObject::updateGroundWreck(float elapsedTime)
         m_scenario->surface().darken(m_groundX, m_groundY, 1.0f);
         m_scenario->surface().invalidate(m_groundX, m_groundY);
     }
-    if (m_kineticShield < 0)
-        countDestroyed();
+    // the unit counts as destroyed whether its armour is gone or an Explode order set it off
+    // (docs/KNOWLEDGE.md 5.12)
+    countDestroyed();
     return true;
 }
 

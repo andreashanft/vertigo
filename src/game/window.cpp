@@ -42,9 +42,11 @@ namespace {
 // digits (with KeypadModifier); minus, equal and period by their place
 input::Key key(SDL_Keycode code, SDL_Scancode place, int &modifiers)
 {
-    // a few keys by their place on the keyboard, whatever the layout: full astern (Z) is the key
-    // below A, which a German keyboard labels Y, as in the original
+    // a few keys by their place on the keyboard, whatever the layout, as in the original: full
+    // astern (Z) is the key below A, which a German keyboard labels Y, and the engine's key is the
+    // one left of 1, which a German keyboard labels ^ and other layouts ` or something else
     switch (place) {
+    case SDL_SCANCODE_GRAVE: return input::Key_QuoteLeft;
     case SDL_SCANCODE_MINUS: return input::Key_Minus;
     case SDL_SCANCODE_EQUALS: return input::Key_Equal;
     case SDL_SCANCODE_PERIOD: return input::Key_Period;
@@ -66,7 +68,6 @@ input::Key key(SDL_Keycode code, SDL_Scancode place, int &modifiers)
     case SDLK_KP_0: modifiers |= input::KeypadModifier; return input::Key_0;
     case SDLK_KP_ENTER: modifiers |= input::KeypadModifier; return input::Key_Enter;
     case SDLK_SPACE: return input::Key_Space;
-    case SDLK_GRAVE: return input::Key_QuoteLeft;
     case SDLK_ESCAPE: return input::Key_Escape;
     case SDLK_TAB: return input::Key_Tab;
     case SDLK_BACKSPACE: return input::Key_Backspace;
