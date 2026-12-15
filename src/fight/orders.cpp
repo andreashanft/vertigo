@@ -17,6 +17,7 @@
 
 #include "orders.h"
 #include "arrival.hpp"
+#include "breakcondition.hpp"
 #include "scenario.h"
 #include "boats/simpleboat.h"
 #include "boats/tank.h"
@@ -184,10 +185,8 @@ void Orders::start(int slot)
     for (int tried = 0; tried < int(m_slots.size()) && m_current < 0; tried++, slot++)
     {
         const int candidate = slot % int(m_slots.size());
-        const int type = m_slots[candidate].type;
-        if (type == OrderSlot::None || (m_boat && (type == OrderSlot::CardinalPatrol || type == OrderSlot::CardinalAttack)))
-            continue;
-        m_current = candidate;
+        if (runs(m_slots[candidate]))
+            m_current = candidate;
     }
     m_startTime = m_scenario->time();
     dropTarget();
@@ -228,6 +227,21 @@ void Orders::start(int slot)
 void Orders::next()
 {
     start(m_current + 1);
+}
+
+
+bool Orders::runs(const OrderSlot &slot) const
+{
+    return slot.type != OrderSlot::None && !(m_boat && (slot.type == OrderSlot::CardinalPatrol || slot.type == OrderSlot::CardinalAttack));
+}
+
+
+bool Orders::everySlotBroken() const
+{
+    for (const OrderSlot &slot : m_slots)
+        if (runs(slot) && !(slot.breakCondition && slot.breakCondition->isMet()))
+            return false;
+    return true;
 }
 
 
@@ -1421,8 +1435,27 @@ void Orders::towerFire(const OrderSlot &slot)
 
 void Orders::update()
 {
-    // finish slots whose break condition is met or whose time is up; when every slot ends at
-    // once (all break conditions met), the unit holds instead of going round forever
+    // The break condition of the current slot is checked once a step, so the slot that follows
+    // runs for a step at least (docs/KNOWLEDGE.md 5.3). A break condition that has ended its slot
+    // ends it again whenever the slot comes round. Once that holds for every slot, the unit
+    // would start an order afresh on every step and never get beyond its beginning; it holds
+    // instead.
+    if (m_current >= 0)
+    {
+        BreakCondition *condition = m_slots[m_current].breakCondition;
+        if (condition && condition->check(m_scenario->time()))
+        {
+            if (everySlotBroken())
+            {
+                m_current = -1;
+                m_broken = true;
+            }
+            else
+                next();
+        }
+    }
+    // finish slots whose time is up; when every slot ends at once, the unit holds instead of
+    // going round forever
     for (int ended = 0; m_current >= 0; ended++)
     {
         if (ended > int(m_slots.size()))
@@ -1431,11 +1464,6 @@ void Orders::update()
             break;
         }
         const OrderSlot &slot = m_slots[m_current];
-        if (slot.breakCondition && slot.breakCondition->isCompleted())
-        {
-            next();
-            continue;
-        }
         // dur is the docking time for GotoWithInfiltrate
         const bool timed = slot.type != OrderSlot::Goto && slot.type != OrderSlot::GotoWithArrive && slot.type != OrderSlot::Explode &&
                            slot.type != OrderSlot::GotoWithInfiltrate;
@@ -1452,6 +1480,11 @@ void Orders::update()
         m_unit->setTrigger(false);
         if (m_boat)
             m_boat->hold();
+        // a tower whose break conditions have ended its orders faces the centre of its last
+        // cardinal order and looks for no one
+        else if (m_broken)
+            if (TurretBase *turret = dynamic_cast<TurretBase *>(m_unit))
+                turret->aimAt(m_lastCentre);
         return;
     }
 

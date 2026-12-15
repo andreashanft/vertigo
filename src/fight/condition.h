@@ -44,10 +44,14 @@ public:
     virtual void complete();
     bool isCompleted() const { return m_completed; }
     // the mission makes something depend on it
-    bool isUsed() const { return !m_dependInc.empty() || !m_dependDec.empty(); }
+    bool isUsed() const { return m_used || !m_dependInc.empty() || !m_dependDec.empty(); }
+    // marks the event as one the mission depends on, for a condition that looks at the event
+    // when it is checked instead of counting it
+    void setUsed() { m_used = true; }
 
 protected:
     bool m_completed;
+    bool m_used = false;
     std::vector<Condition *> m_dependInc;
     std::vector<Condition *> m_dependDec;
 };
@@ -116,6 +120,9 @@ private:
 };
 
 
+// An area of the map (typ 2060) that the player enters (docs/KNOWLEDGE.md 2.5). The area is a
+// rectangle with one corner at x, y: it reaches dimx from there towards greater x and dimy
+// towards smaller y, and from minz to maxz over the ground. All lengths are in metres.
 class ConditionSpace : public ConditionEvent
 {
 public:
@@ -123,6 +130,8 @@ public:
 
 public:
     Condition* condEnable() { return &m_condEnable; }
+    // completes the event if the area is enabled and the point lies in it; height is the
+    // point's height over the ground
     void test(float x, float y, float height);
 
 private:

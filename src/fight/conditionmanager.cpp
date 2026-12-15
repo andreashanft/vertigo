@@ -111,7 +111,8 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
     ConditionEvent *condFailure = NULL;
     if (entry.absent)
     {
-        // "destroy all of these" stays achievable; the other kinds need any one member, so it just isn't one
+        // "destroy all of these" stays achievable; an absent unit can do no other part, so the
+        // objective goes without it
         if (wccond != 2 && wccond != 9)
             return;
         m_absentEvents.emplace_back();
@@ -175,9 +176,10 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
         }
         else
         {
+            // the objective is achieved once every unit that has it has done its part
+            // (docs/KNOWLEDGE.md 2.5)
             cond = &m_condObjectives.at(objective);
-            if (wccond == 2 || wccond == 9)
-                cond->setLimit(cond->limit() + 1);
+            cond->setLimit(cond->limit() + 1);
         }
         condSuccess->addDependency(cond);
     }
@@ -198,41 +200,56 @@ void ConditionManager::updateObjective(int id, int index, int wccond)
             if (wccond == 9)
                 cond->setLimit(cond->limit() + 1);
         }
-        condFailure->addDependency(cond);
         if (wccond == 6 || wccond == 8)
         {
-            condSuccess->addDependency(cond, false);
-            cond->setLimit(2);
+            // the unit's loss fails the objective only while the unit is not yet paralysed or
+            // boarded; the objective's other units fail it on their own
+            Condition *lost = addCondition(2);
+            condFailure->addDependency(lost);
+            condSuccess->addDependency(lost, false);
+            lost->addDependency(cond);
         }
+        else
+            condFailure->addDependency(cond);
     }
 }
 
 
 namespace {
 
-// 0 and 47 both mean "no condition"
+// whether a code names an event, as every code but 0 (always) and 47 (never) does
 bool isCondition(int cond)
 {
-    return cond != 0 && cond != 47;
+    return cond != ConditionAlways && cond != ConditionNever;
 }
 
 }
 
 
-Condition* ConditionManager::addBreakCondition(int cond1, int dep1, int ref1, int op, int cond2, int dep2, int ref2, int del)
+BreakCondition::Term ConditionManager::term(int cond, int dep, int ref)
 {
-    const int count = (isCondition(cond1) ? 1 : 0) + (isCondition(cond2) ? 1 : 0);
-    if (count == 0)
-        return nullptr;
+    if (cond == ConditionAlways)
+        return [] { return true; };
+    if (cond == ConditionNever)
+        return [] { return false; };
+    const Source s = source(cond, dep, ref);
+    if (!s.event)
+        return [] { return false; };
+    s.event->setUsed();
+    return [s] { return s.event->isCompleted() == s.positive; };
+}
 
-    Condition *condition = addCondition(count == 2 && op == 0 ? 2 : 1);
-    condition->setDelay(del);
-    if (isCondition(cond1))
-        initCondition(cond1, dep1, ref1, condition);
-    if (isCondition(cond2))
-        initCondition(cond2, dep2, ref2, condition);
-    condition->tryComplete();
-    return condition;
+
+BreakCondition* ConditionManager::addBreakCondition(int cond1, int dep1, int ref1, int op, int cond2, int dep2, int ref2, int del)
+{
+    // both codes are resolved even when the condition can never be met, so the load report
+    // names what the mission can't resolve and the log names the events the mission refers to
+    BreakCondition::Term first = term(cond1, dep1, ref1);
+    BreakCondition::Term second = term(cond2, dep2, ref2);
+    if (conditionOutcome(cond1, op, cond2) == ConditionOutcome::Never)
+        return nullptr;
+    m_breakConditions.emplace_back(std::move(first), op, std::move(second), float(del));
+    return &m_breakConditions.back();
 }
 
 
@@ -248,24 +265,39 @@ void ConditionManager::buildDependencies()
         }
 
         entry.condTrigger->setDelay(entry.del);
-        int count = 0;
-        if (isCondition(entry.cond1))
-        {
-            initCondition(entry.cond1, entry.dep1, entry.ref1, entry.condTrigger);
-            count++;
-        }
-        if (isCondition(entry.cond2))
-        {
-            initCondition(entry.cond2, entry.dep2, entry.ref2, entry.condTrigger);
-            count++;
-        }
-        if (count == 0)
-            continue;
-
-        // op 0 is "and", op 1 is "or"
-        entry.condTrigger->setLimit(count == 2 && entry.op == 0 ? 2 : 1);
-        if (count == 2 && entry.op != 0 && entry.op != 1)
+        const bool first = isCondition(entry.cond1), second = isCondition(entry.cond2);
+        if (first && second && entry.op != 0 && entry.op != 1)
             issue(String("Unhandled condition operation %1").arg(entry.op));
+
+        // op 0 is "and", op 1 is "or"; code 0 always holds and code 47 never does
+        switch (conditionOutcome(entry.cond1, entry.op, entry.cond2))
+        {
+        case ConditionOutcome::Always:
+            break;
+        case ConditionOutcome::Never:
+            // no event counts towards the trigger, so it never completes; the events its codes
+            // name still count as referred to by the mission
+            for (const Source &s : { first ? source(entry.cond1, entry.dep1, entry.ref1) : Source(),
+                                     second ? source(entry.cond2, entry.dep2, entry.ref2) : Source() })
+                if (s.event)
+                    s.event->setUsed();
+            entry.condTrigger->setLimit(-1);
+            break;
+        case ConditionOutcome::First:
+            initCondition(entry.cond1, entry.dep1, entry.ref1, entry.condTrigger);
+            entry.condTrigger->setLimit(1);
+            break;
+        case ConditionOutcome::Second:
+            initCondition(entry.cond2, entry.dep2, entry.ref2, entry.condTrigger);
+            entry.condTrigger->setLimit(1);
+            break;
+        case ConditionOutcome::Both:
+        case ConditionOutcome::Either:
+            initCondition(entry.cond1, entry.dep1, entry.ref1, entry.condTrigger);
+            initCondition(entry.cond2, entry.dep2, entry.ref2, entry.condTrigger);
+            entry.condTrigger->setLimit(entry.op == 0 ? 2 : 1);
+            break;
+        }
     }
     for (const auto &pair : condEntries)
         if (pair.second.condTrigger)
@@ -278,6 +310,14 @@ void ConditionManager::buildDependencies()
 
 void ConditionManager::initCondition(int cond, int dep, int ref, Condition *condDepend)
 {
+    const Source s = source(cond, dep, ref);
+    if (s.event)
+        s.event->addDependency(condDepend, s.positive);
+}
+
+
+ConditionManager::Source ConditionManager::source(int cond, int dep, int ref)
+{
     if (cond == 4 || cond == 5 || (cond >= 6 && cond <= 37))
     {
         if (dep != 0)
@@ -287,30 +327,23 @@ void ConditionManager::initCondition(int cond, int dep, int ref, Condition *cond
     }
 
     if (cond == 4)
-    {
-        m_condSuccess.addDependency(condDepend);
-        return;
-    }
+        return { &m_condSuccess, true };
     if (cond == 5)
-    {
-        m_condFailure.addDependency(condDepend);
-        return;
-    }
+        return { &m_condFailure, true };
     if (cond >= 6 && cond <= 37)
     {
         // objective n succeeded (even) or failed (odd)
         const int objective = cond - 6;
         const auto it = m_condObjectives.find(objective);
         if (it != m_condObjectives.end())
-            it->second.addDependency(condDepend);
-        else if (objective % 2 == 0 && m_condObjectives.count(objective + 1))
-            // objectives that can only fail (protect, avoid an area) count as achieved until they fail
-            m_condObjectives.at(objective + 1).addDependency(condDepend, false);
-        else
-            // never happens: s01802 and s02006 took theirs over from s01801 and s02005, which have
-            // these objectives, and the missions fit it (G4)
-            issue(String("No unit has objective %1 (%2)").arg(objective/2).arg(objective % 2 ? "failed" : "achieved"));
-        return;
+            return { &it->second, true };
+        // objectives that can only fail (protect, avoid an area) count as achieved until they fail
+        if (objective % 2 == 0 && m_condObjectives.count(objective + 1))
+            return { &m_condObjectives.at(objective + 1), false };
+        // never happens: s01802 and s02006 took theirs over from s01801 and s02005, which have
+        // these objectives, and the missions fit it (G4)
+        issue(String("No unit has objective %1 (%2)").arg(objective/2).arg(objective % 2 ? "failed" : "achieved"));
+        return {};
     }
 
     // the remaining conditions refer to a unit (dep 1) or to every unit of a faction (dep 2);
@@ -326,7 +359,7 @@ void ConditionManager::initCondition(int cond, int dep, int ref, Condition *cond
         break;
     default:
         issue(String("Unhandled condition %1").arg(cond));
-        return;
+        return {};
     }
 
     ConditionEvent *event = nullptr;
@@ -336,9 +369,7 @@ void ConditionManager::initCondition(int cond, int dep, int ref, Condition *cond
         event = factionEvent(cond, ref);
     else
         issue(String("Unhandled condition dep %1 %2").arg(cond).arg(dep));
-
-    if (event)
-        event->addDependency(condDepend, positive);
+    return { event, positive };
 }
 
 

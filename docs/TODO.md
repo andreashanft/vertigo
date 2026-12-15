@@ -14,7 +14,7 @@ new game to the ending as in the original.
 | T2 | Difficulty and feel | Side by side with the original on a few missions; S00101, S00201, S00402, S00903, S01202 and S02001 have escorts, ambushes, towers, bombers and big fights between them. A measure both games give without any tooling: how long a boat that does nothing lasts at a mission's start, on each difficulty, and how many units attack it at once. In Vertigo's seeded idle runs (normal, 60 s) the idle boat is destroyed in 15 of the 71 missions, in 12 of them with every seed: in S02001 after 15–23 s, in S00201, S00402, S00903, S01202 and S01302 after 19–28 s. The levers: the attacker lists per difficulty, the sensor ranges, the attack settings, the hit spheres, the guns' damage and the player's armour (KNOWLEDGE.md, chapters 4 to 6) |
 | T3 | Mission end types | `[End] Type` (KNOWLEDGE.md 2.7): 1 AutoEnd in 26 missions, 2 InstantEnd in the four training missions, 3 the freighter st1703 after S00704, 4 st9901 after S02205. Vertigo uses it only to leave out the "accomplished" voice; every mission waits for Alt+A and the autopilot menu, which lists the area's open stations. The freighter, station 3 of chapter 7, is closed at the chapter's start and opened by dialogue 007008; whether the story gets there without type 3 is for T1. Watch what AutoEnd and InstantEnd look like in the original |
 | T4 | Platform Issues | Confirmed: macOS, Linux, Windows and the iPad are playable. Windows: some labels are cut off in the dialogs that add game data |
-| T5 | S00705: Schwartz's infiltration | The AD Augmented Mod's notes say Schwartz (2066) infiltrates only the first control unit and waits until Marquez is dead; in Vertigo he infiltrates all three in turn. Watch the original: a slot with a break condition may not end on its own there |
+| T5 | S00705: Schwartz's infiltration | The AD Augmented Mod's notes say Schwartz (2066) infiltrates only the first control unit and waits until Marquez is dead; in Vertigo he infiltrates all three in turn. Watch the original: a slot with a break condition may not end on its own there. The break condition of his first infiltration can never be met (KNOWLEDGE.md 2.8), so only the infiltration itself can end that slot |
 | T6 | iPad: OpenGL ES and OpenAL | Both are deprecated but still in the iOS 27 SDK. Future TODO: Replace with ANGLE and OpenAL Soft |
 
 ## Open comparisons
@@ -28,7 +28,11 @@ Missions and the campaign:
 - Whether the training boats have Titanium Armor (their setups' armour 3,
   counted from 0 like the other items; KNOWLEDGE.md 12.4).
 - Whether the autopilot menu lists the start station.
-- `wccond 9` (56 units, s00303 and s02006 among them).
+- `wccond 9` (56 units, s00303 and s02006 among them). In the original such
+  an objective counts as failed until its units are destroyed and as
+  achieved from then on (KNOWLEDGE.md 2.5). Vertigo raises both "achieved"
+  and "failed" when they are destroyed. Which units and messages wait for
+  these states, and what has to change, is open.
 - Whether a slot with a break condition ends on its own (T5).
 - A squadron is the units with the same name. Where several big ships share
   one (the six freighters of Rette Hilfstransport, the two of S01203), the
@@ -114,6 +118,10 @@ comparisons above.
 - The boat's turn rates relax at `turnticks` ticks per second (`settings.ini`
   `[Fight]`, default 30, matched by hand).
 - The escort is pulled into its place rather than moved there outright.
+- A boat whose order slots have all been ended by their break conditions
+  holds its place. In the original it begins an order afresh on every frame
+  (KNOWLEDGE.md 5.3); what that looks like is not known. The boats 2116 and
+  2164 of S02202 get there when unit 2065 is destroyed.
 - The bombers' turrets sit where a ray from above or below meets the hull
   rather than on the file's polygon.
 - Tanks stand on Vertigo's smooth ground; the original takes each corner's

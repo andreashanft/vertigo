@@ -1,7 +1,7 @@
 # Tests of the game's own types: strings, data values and dates, images and colours, the parsers
 # of the text formats, the files of sections and values, JSON, CD images, the hash that checks
-# downloads, the mission's steps, the units' contact spheres, their arrival at a point and the
-# vector font
+# downloads, the mission's steps, the units' contact spheres, their arrival at a point, the order
+# slots' break conditions and the vector font
 
 # util::String, txt::Value and util::DateTime
 add_executable(stringtest
@@ -136,6 +136,11 @@ elseif(TARGET glm::glm)
     target_link_libraries(arrivaltest glm::glm)
 endif()
 add_test(NAME arrival COMMAND arrivaltest)
+
+# fight::conditionOutcome and fight::BreakCondition: when an order slot's break condition ends it
+add_executable(breakconditiontest breakconditiontest.cpp)
+target_include_directories(breakconditiontest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME breakcondition COMMAND breakconditiontest)
 
 # gfx::VectorFont, the large silver font redrawn as vectors
 add_executable(vectorfonttest
