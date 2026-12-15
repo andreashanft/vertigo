@@ -1450,6 +1450,9 @@ void Orders::update()
             {
                 m_current = -1;
                 m_broken = true;
+                // The unit has no order now. A bomber's or a big ship's turrets follow it, so
+                // they stop fighting too.
+                m_unit->orderStarted(nullptr);
             }
             else
                 next();
@@ -1462,6 +1465,7 @@ void Orders::update()
         if (ended > int(m_slots.size()))
         {
             m_current = -1;
+            m_unit->orderStarted(nullptr);
             break;
         }
         const OrderSlot &slot = m_slots[m_current];
