@@ -419,6 +419,12 @@ keeps 1.9 of it clamped to the texture. The model files carry no normals.
   stays.
 - **The height map** places the boat at s00202's start 57–60 m over ground
   at 48 m, and at s00101's start 57 m over the ground.
+- **A height is the pixel's palette index**, not its brightness. The game
+  never looks at the height map's palette. In 29 of the 31 maps the palette
+  runs from black to white, so a brighter pixel is higher ground. In
+  SUR00301 and SUR01101 the palette runs from white to black: there the
+  dark pixels of the picture are the high ground and the bright ones the
+  canyons.
 
 ### 3.3 Currents
 

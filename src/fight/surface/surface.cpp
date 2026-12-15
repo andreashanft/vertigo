@@ -185,9 +185,12 @@ float Surface::heightAt(float x, float y, Vector3D &normal)
 }
 
 
+// The height is the pixel's number in the palette. The palette's colours play no part: two maps
+// (sur00301 and sur01101) have one that runs from white to black, so their brightness is the
+// reverse of their heights (docs/KNOWLEDGE.md 3.2)
 float Surface::height(int x, int y) const
 {
-    return gfx::gray(m_heightMap.pixel(x & 0xff, y & 0xff));
+    return m_heightMap.pixelIndex(x & 0xff, y & 0xff);
 }
 
 
