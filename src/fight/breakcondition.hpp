@@ -73,7 +73,7 @@ inline ConditionOutcome conditionOutcome(int cond1, int op, int cond2)
 class BreakCondition
 {
 public:
-    // whether one of the condition's two codes holds at the moment
+    // A term tells whether one of the condition's two codes holds at the moment.
     using Term = std::function<bool()>;
 
     // delay is the time in seconds between the check at which the condition holds and the end
@@ -110,7 +110,7 @@ public:
         return true;
     }
 
-    // whether a check has ended the order, which every later check does too
+    // Returns whether a check has ended the order. Every later check ends it too.
     bool isMet() const { return m_state == State::Met; }
 
 private:

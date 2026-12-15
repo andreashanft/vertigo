@@ -66,7 +66,7 @@ public:
     void buildDependencies();
 
     Condition* addCondition(int limit = 0);
-    // an order slot's break condition, nullptr if it can never be met
+    // Creates an order slot's break condition. Returns nullptr if the condition can never be met.
     BreakCondition* addBreakCondition(int cond1, int dep1, int ref1, int op, int cond2, int dep2, int ref2, int del);
     ConditionRadio* addCondRadio(const Vector3D &pos, const String &text);
     ConditionSpace* addCondSpace(int x, int y, int dimx, int dimy, int minz, int maxz);
@@ -125,7 +125,7 @@ private:
     };
     Source source(int cond, int dep, int ref);
     void initCondition(int cond, int dep, int ref, Condition *condDepend);
-    // one code of a break condition, as the check that tells whether it holds at the moment
+    // Returns the check that tells whether one code of a break condition holds at the moment.
     BreakCondition::Term term(int cond, int dep, int ref);
     ConditionEvent* unitEvent(int cond, int ref);
     ConditionEvent* factionEvent(int cond, int iff);

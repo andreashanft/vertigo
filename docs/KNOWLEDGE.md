@@ -1080,6 +1080,13 @@ A big ship's orders differ from a boat's:
   It turns its heading and its pitch straight towards the point. It has no
   height band ([5.5](#55-flying-to-a-point-and-patrolling)), so it neither
   climbs over the ground ahead of it nor turns aside.
+- The ground has no effect on a big ship. The mission's start position
+  stands even where the ground under the hull reaches above the hull's
+  lowest point (the U.D.O. of S01001, a freighter of S01302, the Polar of
+  S02204). On its way the ship flies one straight line to its point, and
+  the ground neither lifts nor stops it: the sediment freighter of S00104
+  rises evenly from 88.0 m to 111.0 m over 500 m of way, also where the
+  ground reaches above the bottom of its hull.
 - It counts as there by its horizontal distance from the point alone,
   whatever its height: within 1.25 cells, its hull radius or the way it flies
   in a second, whichever is largest. It slows down within 2 cells (or its

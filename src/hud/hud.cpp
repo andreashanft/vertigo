@@ -458,7 +458,7 @@ void HUD::start(fight::Scenario *scenario)
     updateStick();
     m_pages->close();
     m_scenario->headMotion().setStrength(headMotion());
-    // the mission's music
+    // The mission's CD track plays as its music.
     if (m_scenario->cdTrack() > 0 && sfx::Music::isEnabled())
         playMusic(m_scenario->cdTrack());
 #if defined(SDL_PLATFORM_IOS)

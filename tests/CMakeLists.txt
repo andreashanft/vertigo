@@ -127,7 +127,7 @@ elseif(TARGET glm::glm)
 endif()
 add_test(NAME contact COMMAND contacttest)
 
-# fight::hasArrived: when a unit has arrived at the point of an order
+# fight::hasArrived tells when a unit has arrived at the point of an order.
 add_executable(arrivaltest arrivaltest.cpp)
 target_include_directories(arrivaltest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 if(TARGET glm::glm-header-only)
@@ -137,12 +137,12 @@ elseif(TARGET glm::glm)
 endif()
 add_test(NAME arrival COMMAND arrivaltest)
 
-# fight::conditionOutcome and fight::BreakCondition: when an order slot's break condition ends it
+# fight::conditionOutcome and fight::BreakCondition tell when an order slot's break condition ends it.
 add_executable(breakconditiontest breakconditiontest.cpp)
 target_include_directories(breakconditiontest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 add_test(NAME breakcondition COMMAND breakconditiontest)
 
-# fight::startDefence: a unit's armour and energy defence at the start of a mission
+# fight::startDefence gives a unit's armour and energy defence at the start of a mission.
 add_executable(defencetest defencetest.cpp)
 target_include_directories(defencetest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 add_test(NAME defence COMMAND defencetest)

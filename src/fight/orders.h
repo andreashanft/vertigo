@@ -120,9 +120,11 @@ private:
 
     void start(int slot);
     void next();
-    // whether a slot is one the unit runs: not an empty one, and for a boat not a cardinal order
+    // Returns whether the unit runs the slot. It skips an empty slot, and a boat also skips a
+    // cardinal order.
     bool runs(const OrderSlot &slot) const;
-    // whether the break conditions have ended every slot the unit runs, each of them for good
+    // Returns whether the break conditions have ended every slot that the unit runs. A slot that
+    // its break condition has ended stays ended.
     bool everySlotBroken() const;
 
     // --- flying

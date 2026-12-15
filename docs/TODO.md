@@ -62,6 +62,10 @@ Units' behaviour:
   5.16). Vertigo applies this to the start, the points and the places, but
   it keeps the middle of the hull as the ship's position and turns the ship
   about it. Whether the original's ship turns about its first block is open.
+- How far from the player a unit with `sle` 1 falls asleep. The sediment
+  freighter of S00104 stops 176 m (11 cells) from an idle player in the
+  original and 256 m from it in Vertigo. The two runs may differ in the
+  player's sonar.
 - How high a boat starts when its mission entry has no `hei`. The squadron
   leader of S01002 starts 11.3 m over the ground; Vertigo starts such a boat
   20 m over it.
@@ -120,10 +124,17 @@ comparisons above.
 - The boat's turn rates relax at `turnticks` ticks per second (`settings.ini`
   `[Fight]`, default 30, matched by hand).
 - The escort is pulled into its place rather than moved there outright.
+- The ground stops the middle of a big ship's hull and pushes it up. The
+  original's big ships pass through the ground (KNOWLEDGE.md 5.16): where
+  the sediment freighter of S00104 is 104.0 m high in the original, 370 m
+  from its start, Vertigo's is 110.0 m high.
 - A boat whose order slots have all been ended by their break conditions
   holds its place. In the original it begins an order afresh on every frame
   (KNOWLEDGE.md 5.3); what that looks like is not known. The boats 2116 and
   2164 of S02202 get there when unit 2065 is destroyed.
+- The turrets of a bomber or a big ship stop fighting once all of the
+  unit's order slots have ended. What the original's turrets do then is not
+  known.
 - The bombers' turrets sit where a ray from above or below meets the hull
   rather than on the file's polygon.
 - Tanks stand on Vertigo's smooth ground; the original takes each corner's
