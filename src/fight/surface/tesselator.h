@@ -41,7 +41,8 @@ public:
     void tesselate(Element &element, const Vector3D &scale, const std::vector<char> &textureMap, const std::vector<char> &textureDir, int mapping) const;
     // Where a sphere of this radius first meets the ground on its way from start to end, in
     // metres. position is the last free place of its centre, normal points away from the ground.
-    // Without sides, only the sphere's lowest point is tested.
+    // Without sides, only the sphere's lowest point is tested, against the ground under its
+    // centre. With sides, the whole sphere is tested against the ground's triangles.
     bool intersect(const Vector3D &start, const Vector3D &end, float radius, bool sides, Vector3D &position, Vector3D &normal) const;
 
 private:

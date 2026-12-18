@@ -30,6 +30,39 @@
 namespace fight {
 
 
+namespace {
+
+// the point of the triangle a, b, c that is nearest to p
+Vector3D closestPoint(const Vector3D &p, const Vector3D &a, const Vector3D &b, const Vector3D &c)
+{
+    const Vector3D ab = b - a, ac = c - a, ap = p - a;
+    const float d1 = glm::dot(ab, ap), d2 = glm::dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0)
+        return a;
+    const Vector3D bp = p - b;
+    const float d3 = glm::dot(ab, bp), d4 = glm::dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3)
+        return b;
+    const float vc = d1*d4 - d3*d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0)
+        return a + ab*(d1/(d1 - d3));
+    const Vector3D cp = p - c;
+    const float d5 = glm::dot(ab, cp), d6 = glm::dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6)
+        return c;
+    const float vb = d5*d2 - d1*d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0)
+        return a + ac*(d2/(d2 - d6));
+    const float va = d3*d6 - d5*d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0)
+        return b + (c - b)*((d4 - d3)/((d4 - d3) + (d5 - d6)));
+    const float denominator = 1/(va + vb + vc);
+    return a + ab*(vb*denominator) + ac*(vc*denominator);
+}
+
+}
+
+
 Tesselator::Tesselator(Surface *surface) :
     m_surface(surface)
 {
@@ -73,39 +106,63 @@ Vector3D Tesselator::worldNormal(float x, float y) const
 
 
 // The sphere is tested at its lowest point: that may be no lower than the ground under the
-// sphere's centre. With sides, sixteen points of its lower half around that are tested too, each
-// against the ground under it, so the sphere also meets a wall beside it.
+// sphere's centre. With sides, the whole sphere is tested against the triangles of the ground
+// around it, so it also meets a wall beside it, and the direction out is at right angles to the
+// ground it meets.
 float Tesselator::penetration(const Vector3D &center, float radius, bool sides, Vector3D &normal) const
 {
     // nothing of the ground near the sphere reaches up to it
     const Vector3D &scale = m_surface->scale();
-    const int x0 = int(std::floor((center.x - radius)/scale.x)), x1 = int(std::floor((center.x + radius)/scale.x)) + 1;
-    const int y0 = int(std::floor((center.y - radius)/scale.y)), y1 = int(std::floor((center.y + radius)/scale.y)) + 1;
+    const int x0 = int(std::floor((center.x - radius)/scale.x)), x1 = int(std::floor((center.x + radius)/scale.x));
+    const int y0 = int(std::floor((center.y - radius)/scale.y)), y1 = int(std::floor((center.y + radius)/scale.y));
     float highest = -1e9f;
-    for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
+    for (int y = y0; y <= y1 + 1; y++)
+        for (int x = x0; x <= x1 + 1; x++)
             highest = std::max(highest, m_surface->height(x, y)*scale.z);
     if (highest <= center.z - radius)
         return highest - (center.z - radius);
 
-    float deepest = worldHeight(center.x, center.y) - (center.z - radius);
-    normal = worldNormal(center.x, center.y);
     if (!sides || radius < 0.01f)
-        return deepest;
-    static const float rings[] = { 0.6f, 0.95f };
-    for (const float ring : rings)
     {
-        const float reach = ring*radius;
-        const float below = std::sqrt(radius*radius - reach*reach);
-        for (int i = 0; i < 8; i++)
+        normal = worldNormal(center.x, center.y);
+        return worldHeight(center.x, center.y) - (center.z - radius);
+    }
+
+    float deepest = -1e9f;
+    const int ownX = int(std::floor(center.x/scale.x)), ownY = int(std::floor(center.y/scale.y));
+    const bool ownFirst = (center.x/scale.x - ownX) + (center.y/scale.y - ownY) <= 1;
+    for (int y = y0; y <= y1; y++)
+    {
+        for (int x = x0; x <= x1; x++)
         {
-            const float angle = i*0.78539816f;
-            const Vector2D offset(reach*std::cos(angle), reach*std::sin(angle));
-            const float depth = worldHeight(center.x + offset.x, center.y + offset.y) - (center.z - below);
-            if (depth > deepest)
+            const Vector3D p00 = Vector3D(x, y, m_surface->height(x, y))*scale, p10 = Vector3D(x + 1, y, m_surface->height(x + 1, y))*scale;
+            const Vector3D p01 = Vector3D(x, y + 1, m_surface->height(x, y + 1))*scale, p11 = Vector3D(x + 1, y + 1, m_surface->height(x + 1, y + 1))*scale;
+            const Vector3D triangles[2][3] = { { p00, p10, p01 }, { p11, p01, p10 } };
+            for (int i = 0; i < 2; i++)
             {
-                deepest = depth;
-                normal = glm::normalize(Vector3D(-offset.x, -offset.y, below));
+                const Vector3D &a = triangles[i][0], &b = triangles[i][1], &c = triangles[i][2];
+                Vector3D plane = glm::normalize(glm::cross(b - a, c - a));
+                if (plane.z < 0)
+                    plane = -plane;
+                const float above = glm::dot(center - a, plane);
+                if (above <= 0)
+                {
+                    // the centre is in the ground already, under this triangle: out at right
+                    // angles to it
+                    if (x == ownX && y == ownY && (i == 0) == ownFirst && radius - above > deepest)
+                    {
+                        deepest = radius - above;
+                        normal = plane;
+                    }
+                    continue;
+                }
+                const Vector3D way = center - closestPoint(center, a, b, c);
+                const float distance = glm::length(way);
+                if (distance > 1e-5f && radius - distance > deepest)
+                {
+                    deepest = radius - distance;
+                    normal = way/distance;
+                }
             }
         }
     }
@@ -123,7 +180,8 @@ bool Tesselator::intersect(const Vector3D &start, const Vector3D &end, float rad
         for (int i = 0; i < 16 && depth > 0; i++)
         {
             Vector3D out;
-            position += normal*std::min(depth*normal.z + 1e-4f, std::max(0.5f*radius, 0.1f));
+            // (without sides the depth is measured straight down)
+            position += normal*(sides ? depth + 1e-4f : std::min(depth*normal.z + 1e-4f, std::max(0.5f*radius, 0.1f)));
             depth = penetration(position, radius, sides, out);
         }
         return true;
