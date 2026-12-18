@@ -791,8 +791,9 @@ void HUD::drawFrame()
 
     m_scenario->draw();
 
-    // the cockpit and its instruments shake, the world and the HUD in the window don't
-    const Matrix shake = cockpitShake();
+    // the cockpit, its instruments and the radio message shake, the world and the HUD in the
+    // window don't
+    const Matrix shake = cockpitShake()*cockpitEnlargement();
     setupGL(false);
     gfx::Pipeline::setProjection(m_projectionMatrix*shake);
     m_cockpit.doDraw();
@@ -800,6 +801,7 @@ void HUD::drawFrame()
     m_integerScale = true;
     gfx::Pipeline::setProjection(m_integerScaleProjectionMatrix*shake);
     m_integerScaleWidget.doDraw();
+    drawRadioMessage();
 
     m_integerScale = false;
     gfx::Pipeline::setProjection(m_noScaleProjectionMatrix);
@@ -827,8 +829,7 @@ void HUD::setLoadOffered(bool offered)
 
 // The 2D cockpit's shake: its art and instruments are a panel ShakePanel in front of the eye, seen
 // from the head as the jolts and the rattle move it (half as far as the 3D cockpit's), while the
-// world stays; drawn ShakeEnlarge times as large about the art's centre, so that only hard shakes
-// show its edges. A map in the art's pixels, applied before its projection
+// world stays. A map in the art's pixels, applied before its projection
 Matrix HUD::cockpitShake() const
 {
     const Matrix head = glm::inverse(m_scenario->headMotion().shakeTransform());
@@ -846,7 +847,37 @@ Matrix HUD::cockpitShake() const
     shake[0] = Vector4D(x, 0, 0);
     shake[1] = Vector4D(y, 0, 0);
     shake[3] = Vector4D(origin - x*center.x - y*center.y, 0, 1);
-    return shake*glm::translate(Vector3D(320, 240, 0))*glm::scale(Vector3D(ShakeEnlarge, ShakeEnlarge, 1))*glm::translate(Vector3D(-320, -240, 0));
+    return shake;
+}
+
+
+// The 2D cockpit's art and instruments are drawn ShakeEnlarge times as large about the art's
+// centre, so that only hard shakes show the art's edges
+Matrix HUD::cockpitEnlargement() const
+{
+    return glm::translate(Vector3D(320, 240, 0))*glm::scale(Vector3D(ShakeEnlarge, ShakeEnlarge, 1))*glm::translate(Vector3D(-320, -240, 0));
+}
+
+
+// The radio message is at the place that the cockpit's description file gives it, in the 2D and
+// in the 3D cockpit, and it shakes with the 2D cockpit (docs/KNOWLEDGE.md 9.12). It is not
+// enlarged with the art: most cockpits have the line in the last rows of the picture, which the
+// enlargement would move out of it. A shake moves the line no further than the picture's edge
+void HUD::drawRadioMessage()
+{
+    const Matrix shake = cockpitShake();
+    const Rect rect = m_radioMessage->rect();
+    Vector2D low(0), high(0);
+    for (int i = 0; i < 4; i++)
+    {
+        const Vector2D corner(rect.x + (i & 1 ? rect.width : 0), rect.y + (i & 2 ? rect.height : 0));
+        const Vector2D moved(shake*Vector4D(corner, 0, 1));
+        low = glm::max(low, -moved);
+        high = glm::max(high, moved - Vector2D(640, 480));
+    }
+    m_integerScale = true;
+    gfx::Pipeline::setProjection(m_integerScaleProjectionMatrix*glm::translate(Vector3D(low - high, 0))*shake);
+    m_radioMessage->drawInPlace();
 }
 
 
@@ -988,7 +1019,9 @@ bool HUD::drawModel(double pixelRatio)
     gfx::Pipeline::setProjection(viewTurn(m_scenario->projectionMatrix(), glm::mat3(head))*m_noScaleProjectionMatrix);
     m_noScaleWidget.doDraw();
 
-    m_integerScale = true;
+    // the radio message is where the 2D cockpit shows it: on the model it would move with the
+    // pilot's head
+    drawRadioMessage();
     gfx::Pipeline::setProjection(m_integerScaleProjectionMatrix);
     m_menu->doDraw();
     m_pages->doDraw();

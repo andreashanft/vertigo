@@ -175,6 +175,8 @@ private:
     void drawOutsideView(double pixelRatio);
     // the 2D cockpit's shake, in the art's pixels
     Matrix cockpitShake() const;
+    Matrix cockpitEnlargement() const;
+    void drawRadioMessage();
     void drawChaseInstruments();
     void updateLook(float elapsedTime);
     // the views from outside (docs/ROADMAP.md, appendix V): a view's key shows it or, if it is

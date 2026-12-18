@@ -37,6 +37,8 @@ RadioMessage::RadioMessage(HUD *hud, Rect rect) :
     m_lblText.setFont(m_hud->fontGreen());
     m_lblText.setAlignment(ui::Label::AlignHCenter);
     m_black.createEmpty(rect.width, rect.height, gfx::Texture::Format::RGB, false);
+    // hidden while the HUD draws the cockpit's instruments (drawAt)
+    setVisible(false);
 }
 
 
@@ -44,7 +46,9 @@ void RadioMessage::drawAt(const Rect &rect)
 {
     const Rect cockpit = m_rect;
     m_rect = rect;
+    setVisible(true);
     doDraw();
+    setVisible(false);
     m_rect = cockpit;
 }
 
