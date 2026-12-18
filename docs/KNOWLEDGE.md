@@ -138,7 +138,7 @@ stock movables of each in parentheses).
 | 2051 | Tank | 2 tank0 (29), 3 tank1 (57), 4 tank2 (38), 65 tank3 (11); 66 tank4 unused |
 | 2052 | GunTower → TurretBase | 5, 6 guntow1 (12), 7, 90 guntow3 (96) |
 | 2059 | TorpedoTower | 36; 37/38 have no files and are unused |
-| 2058 | Mine | 27 passive (`MINE0.DES`), 28 active (`MINE1.DES`); a mine entry is a column of `num` mines `dis` metres apart upwards, the lowest `hei` metres over the ground (407 mines in 10 scenarios) |
+| 2058 | Mine | 27 passive (`MINE0.DES`), 28 active (`MINE1.DES`); a mine entry is a column of `num` mines `dis` metres apart upwards, the lowest `hei` metres over the ground ([3.2](#32-buildings-and-the-ground-under-them)) (407 mines in 10 scenarios) |
 | 2062 | Building → SimpleObject | 45 build0 (73), 46 build1 (145), 47, 48, 49 build4 (7), 50, 51 build6 (19), 52 build7 (55) |
 | 2063 | CargoShip | 68–77 cship0–9, 78–87 bship0–9, 91 bship10 (72 in total) |
 
@@ -490,6 +490,28 @@ keeps 1.9 of it clamped to the texture. The model files carry no normals.
   height of its corner in the same way. Where lifted cells next to each
   other differ (pipes stepping up a slope) they share corners, so their
   ground slopes.
+- **Towers and active buildings.** The ground plans lift their cells first.
+  Then the towers and the active buildings take their places in the order of
+  the mission's file. Each one flattens its cell to the height that the
+  cell's corner (`px`, `py`) has at that moment, and stands at that height.
+  A unit later in the file that shares corners with the cell changes the
+  ground, but not the height of the earlier unit. In S02001 the building at
+  152, 140 stands at 101.1 m and its northern neighbour at 119.4 m. In
+  S00301 the buildings at 68, 126 and 68, 127 stand at 141.8 m, the height
+  to which a ground plan has lifted their corners. In S02205 the three gun
+  towers at 249, 148 to 150 stand at 25.9 m on the canyon's floor, although
+  the eastern corners of their cells are 286.9 m high in the height map.
+- **Mines.** The lowest mine of a mine entry hangs `hei` metres over the
+  ground in the middle of its cell. The ground there is the mean of the
+  heights of the cell's eastern and southern corners (`px` + 1, `py` and
+  `px`, `py` + 1); the other two corners play no part. The mine takes the
+  ground as the ground plans
+  and the towers and active buildings before it in the file have left it. A
+  tower or building later in the file changes the ground, but not the mine's
+  height. In S02205 the mine at 246, 154 with `hei` 12 hangs at 46.3 m, over
+  corners of 25.9 m and 42.8 m. The mine at 248, 138 with `hei` 40 hangs at
+  175.0 m: two active buildings and a tower before it in the file have
+  flattened the corners to 126.0 m and 144.0 m.
 - **Darkening.** Each terrain vertex carries the vector the light part of the
   shading takes its cosine from ([3.1](#31-terrain-shading)). A cluster with
   `p` or `l` sets the vectors of its cell's four corners to 0.35 of their

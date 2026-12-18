@@ -246,6 +246,15 @@ void Surface::lift(int x, int y, int refx, int refy)
 }
 
 
+void Surface::straighten(int x, int y)
+{
+    for (int dy = -1; dy < 3; dy++)
+        for (int dx = -1; dx < 3; dx++)
+            m_straightness[(((y + dy) & 0xff) << 8) + ((x + dx) & 0xff)] = 1;
+    invalidate(x, y);
+}
+
+
 // The original's ground runs straight between the map's corners: a lifted cell is flat and falls
 // off to the next corners in straight slopes. Vertigo's ground is a spline that only runs near
 // its points, smoothing that edge into a long curve that leaves the cluster's foot floating or

@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 #include "scenario.h"
+#include "mineheight.hpp"
 #include "module.h"
 #include "orders.h"
 #include "poseahead.hpp"
@@ -169,6 +170,10 @@ Scenario::Scenario(const String &name) :
     float initialDir = 0.0f;
     std::set<String> placeholderSections;
     std::vector<std::pair<ActiveObject *, std::vector<OrderSlot>>> pendingOrders;
+    // the towers and active buildings (shade) and the mines (mine, hei metres over the ground for
+    // the entry's lowest and above metres for this one) in the order of the mission's file
+    struct Seat { Object *object; Mine *mine; int x, y; float shade, hei, above; };
+    std::vector<Seat> seats;
     std::vector<ActiveObject *> absentUnits; // only at a higher difficulty
     const int difficulty = Scenario::difficulty();
     for (const String &section : m_file.sections().withPrefix("movable")) {
@@ -272,11 +277,11 @@ Scenario::Scenario(const String &name) :
                 tower->setGroundWreck(ActiveObject::GroundWreck::Tower);
                 tower->setGroundCell(m_file.value("px").toInt(), m_file.value("py").toInt());
                 object = tower;
-                // once it is there, a tower flattens its cell to the height of its corner and
-                // darkens the ground, a gun tower more than a torpedo tower (docs/ROADMAP.md,
-                // appendix N)
-                m_groundMarks.push_back({ object, m_file.value("px").toInt(), m_file.value("py").toInt(), type == TypeTower ? 0.25f : 0.35f });
+                // a tower flattens its cell to the height of its corner and stands at that height;
+                // once it is there, it darkens the ground, a gun tower more than a torpedo tower
+                // (docs/KNOWLEDGE.md 3.2)
                 object->setPosition(getPosition());
+                seats.push_back({ object, nullptr, m_file.value("px").toInt(), m_file.value("py").toInt(), type == TypeTower ? 0.25f : 0.35f, 0, 0 });
             }
             break;
 
@@ -291,18 +296,22 @@ Scenario::Scenario(const String &name) :
 
         case TypeMine:
             {
-                // num mines above each other, dis metres apart, the lowest hei metres over the ground
-                // (docs/ROADMAP.md, appendix Q)
-                object = new Mine(this, objectDes, info);
-                Vector3D pos = getPosition();
-                pos.z = m_surface.heightAt(pos.x, pos.y) + m_file.value("hei").toFloat();
+                // num mines above each other, dis metres apart, the lowest hei metres over the
+                // original's ground in the middle of the cell (docs/KNOWLEDGE.md 3.2)
+                Mine *first = new Mine(this, objectDes, info);
+                object = first;
+                const Vector3D pos = getPosition();
+                const int x = m_file.value("px").toInt(), y = m_file.value("py").toInt();
+                const float above = m_file.value("hei").toFloat();
                 object->setPosition(pos);
+                seats.push_back({ first, first, x, y, 0, above, above });
                 const int count = m_file.value("num", 1).toInt();
                 const float distance = m_file.value("dis").toFloat();
                 for (int i = 1; i < count; i++)
                 {
                     Mine *mine = new Mine(this, objectDes, info);
                     mine->setPosition(pos + Vector3D(0, 0, i*distance));
+                    seats.push_back({ mine, mine, x, y, 0, above, above + i*distance });
                     moreMines.push_back(mine);
                 }
             }
@@ -357,9 +366,9 @@ Scenario::Scenario(const String &name) :
                 SimpleObject *building = new SimpleObject(this, objectDes, info, 16);
                 building->setGroundWreck(ActiveObject::GroundWreck::Building);
                 building->setGroundCell(m_file.value("px").toInt(), m_file.value("py").toInt());
-                m_groundMarks.push_back({ building, m_file.value("px").toInt(), m_file.value("py").toInt(), 0.35f });
                 building->setYaw(quarterHeading(m_file.value("card", 0).toInt()));
                 building->setPosition(getPosition());
+                seats.push_back({ building, nullptr, m_file.value("px").toInt(), m_file.value("py").toInt(), 0.35f, 0, 0 });
                 object = building;
             }
             break;
@@ -567,6 +576,30 @@ Scenario::Scenario(const String &name) :
                 continue;
             m_conditionManager.updateObjective(id, i, wccond);
         }
+    }
+
+    // The ground plans have lifted their cells. Now the towers, the active buildings and the mines
+    // take their places in the order of the mission's file: a tower or an active building
+    // flattens its cell to the height of the cell's corner and stands at that height, and a mine
+    // hangs over the original's ground in the middle of its cell as the units before it have
+    // left it (docs/KNOWLEDGE.md 3.2). Where Vertigo's ground runs higher the mines rise, once
+    // that ground is settled (markGround())
+    for (const Seat &seat : seats)
+    {
+        Vector3D position = seat.object->position();
+        if (seat.mine)
+        {
+            const float ground = m_surface.cellMiddleHeight(seat.x, seat.y);
+            position.z = ground + seat.above;
+            m_mineSeats.push_back({ seat.mine, ground, seat.hei, seat.above });
+        }
+        else
+        {
+            m_surface.flatten(seat.x, seat.y);
+            position.z = m_surface.cornerHeight(seat.x, seat.y);
+            m_groundMarks.push_back({ seat.object, seat.x, seat.y, seat.shade, position.z });
+        }
+        seat.object->setPosition(position);
     }
 
     // the ground meets the lifted clusters now (Surface::settle); what stands on it keeps its
@@ -1361,15 +1394,26 @@ void Scenario::markGround()
     m_groundMarks.erase(std::remove_if(m_groundMarks.begin(), m_groundMarks.end(), [this](const GroundMark &mark) {
         if (!mark.object->isEnabled())
             return false;
-        const Vector3D position = mark.object->position();
-        const float before = m_surface.heightAt(position.x, position.y);
-        m_surface.setHeight(mark.x, mark.y, mark.x, mark.y);
+        m_surface.straighten(mark.x, mark.y);
         m_surface.darken(mark.x, mark.y, mark.shade);
-        m_surface.invalidate(mark.x, mark.y);
-        // it keeps its height over the flattened ground
-        mark.object->setPosition(position + Vector3D(0, 0, m_surface.heightAt(position.x, position.y) - before));
+        // it stands at the height its cell's corner had when the mission was loaded, whatever
+        // has changed the ground since
+        Vector3D position = mark.object->position();
+        position.z = mark.z;
+        mark.object->setPosition(position);
         return true;
     }), m_groundMarks.end());
+
+    // the lowest mine of an entry keeps the clearance over Vertigo's ground that a moving mine
+    // keeps (lowestMineHeight); the entry's other mines keep their distances from it
+    for (const MineSeat &seat : m_mineSeats)
+    {
+        Vector3D position = seat.mine->position();
+        const float lowest = lowestMineHeight(seat.ground, m_surface.heightAt(position.x, position.y), seat.hei, seat.mine->groundClearance());
+        position.z = lowest + seat.above - seat.hei;
+        seat.mine->setPosition(position);
+    }
+    m_mineSeats.clear();
 }
 
 

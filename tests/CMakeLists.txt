@@ -164,3 +164,8 @@ add_executable(vectorfonttest
 target_include_directories(vectorfonttest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_include_directories(vectorfonttest SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/3rdparty/stb)
 add_test(NAME vectorfont COMMAND vectorfonttest)
+
+# fight::lowestMineHeight gives the height of the lowest mine of a mission's mine entry.
+add_executable(mineheighttest mineheighttest.cpp)
+target_include_directories(mineheighttest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME mineheight COMMAND mineheighttest)
