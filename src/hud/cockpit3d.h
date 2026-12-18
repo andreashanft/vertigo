@@ -127,6 +127,10 @@ public:
     // a texture covering the 640x480 view (premultiplied alpha) projected onto the model from
     // the eye at rest, over what draw() left in the depth buffer
     void drawDecal(const Matrix &projection, const Matrix &view, unsigned int texture);
+    // How far in front of the eye at rest the model is (metres along the view's axis) in this
+    // part of the 640x480 view: the median over the part. 0 if the model is not ready or
+    // nothing of it is there.
+    float depthAt(float x, float y, float width, float height) const;
 
 private:
     void startPainting(const String &cockpit);
@@ -147,6 +151,9 @@ private:
     int m_baseCount = 0;
     int m_decalCount = 0;
     unsigned int m_texture = 0;
+    // the textured model's depth in front of the eye at rest, on a grid over the 640x480 view
+    // (DepthCell pixels a cell, 0 where nothing is)
+    std::vector<float> m_depth;
     // the model until it is ready, and the texture painted for a kit
     std::unique_ptr<gfx::GlbModel> m_model;
     std::future<Painted> m_painted;

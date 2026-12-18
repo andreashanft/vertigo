@@ -51,6 +51,10 @@ namespace {
 
 // triangles closer than this to the eye's plane get no HUD texture (it would be mirrored behind)
 const float DecalNear = 0.03f;
+// the grid of depthAt(): cells of 8 pixels over the 640x480 view
+const float DepthCell = 8;
+const int DepthColumns = 80;
+const int DepthRows = 60;
 
 // setDirectory()'s, for this run
 std::string runDirectory;
@@ -444,6 +448,39 @@ bool Cockpit3D::create(const gfx::Image &painted)
         return false;
     }
 
+    // the nearest textured surface at each cell's middle, for depthAt()
+    m_depth.assign(DepthColumns*DepthRows, 0.0f);
+    for (size_t i = 0; i + 2 < base.size(); i += 3)
+    {
+        const Vector3D &pa = positions[base[i]], &pb = positions[base[i + 1]], &pc = positions[base[i + 2]];
+        if (!inView(pa) || !inView(pb) || !inView(pc))
+            continue;
+        const Vector2D qa = pixel(pa), qb = pixel(pb), qc = pixel(pc);
+        const float area = (qb.x - qa.x)*(qc.y - qa.y) - (qb.y - qa.y)*(qc.x - qa.x);
+        if (std::abs(area) < 1e-6f)
+            continue;
+        const Vector2D low = glm::min(qa, glm::min(qb, qc)), high = glm::max(qa, glm::max(qb, qc));
+        const int x0 = std::max(int(std::floor(low.x/DepthCell - 0.5f)), 0), x1 = std::min(int(std::ceil(high.x/DepthCell - 0.5f)), DepthColumns - 1);
+        const int y0 = std::max(int(std::floor(low.y/DepthCell - 0.5f)), 0), y1 = std::min(int(std::ceil(high.y/DepthCell - 0.5f)), DepthRows - 1);
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                // barycentric weights in the view; 1/depth is linear there
+                const Vector2D s((x + 0.5f)*DepthCell, (y + 0.5f)*DepthCell);
+                const float wb = ((s.x - qa.x)*(qc.y - qa.y) - (s.y - qa.y)*(qc.x - qa.x))/area;
+                const float wc = ((qb.x - qa.x)*(s.y - qa.y) - (qb.y - qa.y)*(s.x - qa.x))/area;
+                const float wa = 1 - wb - wc;
+                if (wa < 0 || wb < 0 || wc < 0)
+                    continue;
+                const float depth = 1/(wa/-pa.z + wb/-pb.z + wc/-pc.z);
+                float &nearest = m_depth[y*DepthColumns + x];
+                if (nearest <= 0 || depth < nearest)
+                    nearest = depth;
+            }
+        }
+    }
+
     m_baseCount = int(base.size());
     m_decalCount = int(decal.size());
     base.insert(base.end(), decal.begin(), decal.end());
@@ -516,6 +553,28 @@ bool Cockpit3D::draw(const Matrix &projection, const Matrix &view)
             std::cerr << "3D cockpit: OpenGL error 0x" << std::hex << error << std::dec << " in the first frame" << std::endl;
     }
     return true;
+}
+
+
+float Cockpit3D::depthAt(float x, float y, float width, float height) const
+{
+    if (m_state != State::Ready || m_depth.empty())
+        return 0;
+    std::vector<float> depths;
+    for (int row = 0; row < DepthRows; row++)
+    {
+        for (int column = 0; column < DepthColumns; column++)
+        {
+            const Vector2D s((column + 0.5f)*DepthCell, (row + 0.5f)*DepthCell);
+            const float depth = m_depth[row*DepthColumns + column];
+            if (depth > 0 && s.x >= x && s.x <= x + width && s.y >= y && s.y <= y + height)
+                depths.push_back(depth);
+        }
+    }
+    if (depths.empty())
+        return 0;
+    std::nth_element(depths.begin(), depths.begin() + depths.size()/2, depths.end());
+    return depths[depths.size()/2];
 }
 
 
