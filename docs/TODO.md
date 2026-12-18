@@ -137,17 +137,11 @@ comparisons above.
   known.
 - The bombers' turrets sit where a ray from above or below meets the hull
   rather than on the file's polygon.
-- Tanks stand on Vertigo's smooth ground; the original takes each corner's
-  height between the map's points.
 - The outside views' camera distances are in the watched unit's radii.
 - The agile torpedoes' steering ticks run at 30 a second.
 - The Torch's torch lights the ground about four times as strongly, as
   Vertigo's lights fall off with the square of the distance and the
   original's linearly.
-- The terrain's shading bands fall in slightly different places along slopes,
-  as Vertigo's vertices and normals are its spline's, finer than the
-  original's grid; the ground runs straight between the corners only in a
-  lifted cell and its eight neighbours.
 - The mission runs in steps of 1/60 s, one a frame at 60 Hz and one every
   other frame at 120 Hz. So what the original does once a frame (a gun fires
   on the frame after the one in which it is ready, a round's barrels one a

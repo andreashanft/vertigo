@@ -88,7 +88,7 @@ Building::Building(Scenario *scenario, txt::DesFile &file, int size, int card, i
             const String lifting = file.value("SurfaceLifting").toString();
             const int heightX = heightRef < 0 ? clusterX : refx, heightY = heightRef < 0 ? clusterY : refy;
             if (lifting == "p" || heightRef < 0)
-                scenario->surface().lift(clusterX, clusterY, heightX, heightY);
+                scenario->surface().setHeight(clusterX, clusterY, heightX, heightY);
             cluster.offset.z = scenario->surface().height(heightX, heightY)*scale.z;
             if (lifting == "p" || lifting == "l")
                 scenario->surface().darken(clusterX, clusterY, BuildingShade);

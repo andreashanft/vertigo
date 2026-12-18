@@ -465,6 +465,14 @@ keeps 1.9 of it clamped to the texture. The model files carry no normals.
 
 ### 3.2 Buildings and the ground under them
 
+- **The ground's shape.** The ground runs straight between the points of the
+  height map, which lie 16 m apart. Each cell of the map is two flat
+  triangles. They meet along the diagonal from the cell's eastern corner
+  (`px` + 1, `py`) to its southern corner (`px`, `py` + 1). So the ground in
+  the middle of a cell is the mean of those two corners. Nothing smooths the
+  ground: where neighbouring points differ by 200 m, as along the canyon of
+  S02205, the ground is a wall that rises 200 m over one cell. That canyon's
+  floor is one cell wide at 25.9 m, between points at 243.0 m.
 - **The square.** A ground plan of size `siz` covers a square of `siz` + 1
   cells; cluster offset 0, 0 is its corner with the lowest cell numbers
   (`px`, `py` − `siz`). `card` turns the square clockwise about its middle, a

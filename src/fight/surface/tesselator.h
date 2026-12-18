@@ -18,8 +18,6 @@
 #ifndef SURFACE_TESSELATOR_H
 #define SURFACE_TESSELATOR_H
 
-#include "betaspline.h"
-
 #include <vector>
 #include "util/geometry3d.h"
 
@@ -28,31 +26,35 @@ namespace fight {
 class Element;
 class Surface;
 
+// The ground as the height map gives it: two flat triangles per cell (groundshape.hpp).
 class Tesselator
 {
 public:
-    Tesselator(int MaxLevel, Surface *surface);
+    explicit Tesselator(Surface *surface);
 
 public:
-	float heightAt(const Vector2D &pos);
-    float heightAt(const Vector2D &pos, Vector3D &normal);
-    void tesselate(Element &element, int level, const Vector3D &scale, const std::vector<char> &textureMap, const std::vector<char> &textureDir, int mapping);
-    bool intersect(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal);
+    // the ground's height at a point of the map, both in the map's units (cells and heights)
+    float heightAt(const Vector2D &pos) const;
+    // the same, with the ground's normal in the map's units
+    float heightAt(const Vector2D &pos, Vector3D &normal) const;
+    // adds the triangles of the element's cells to it
+    void tesselate(Element &element, const Vector3D &scale, const std::vector<char> &textureMap, const std::vector<char> &textureDir, int mapping) const;
+    // Where a sphere of this radius first meets the ground on its way from start to end, in
+    // metres. position is the last free place of its centre, normal points away from the ground.
+    // Without sides, only the sphere's lowest point is tested.
+    bool intersect(const Vector3D &start, const Vector3D &end, float radius, bool sides, Vector3D &position, Vector3D &normal) const;
 
 private:
-    void InitIndices(int MaxLevel);
-    Vector3D shadingNormal(const Vector3D &normal, const Vector3D &position, const Vector3D &scale) const;
-    // the spline's height and normal (in the map's units) at u, v of cell x, y, where the ground
-    // runs straight between the corners turned into that (Surface::settle)
-    void straighten(int x, int y, float u, float v, float &z, Vector3D &normal) const;
-    float groundZ(BetaSpline &spline, int x, int y, float u, float v) const;
-    Vector3D groundNormal(BetaSpline &spline, int x, int y, float u, float v) const;
-    void PrepareElementSubset(Element &element, int level, const Vector3D &scale, int x, int y, int textureId, const Vector2D &t0, const Vector2D &tu, const Vector2D &tv);
+    // how far the sphere reaches into the ground (above 0 when it does), and the direction out
+    float penetration(const Vector3D &center, float radius, bool sides, Vector3D &normal) const;
+    float worldHeight(float x, float y) const;
+    Vector3D worldNormal(float x, float y) const;
+    // the vector that shades a point of the map: the normalised sum of the normalised normals of
+    // the six triangles around it, as long as the share of the light the ground gets there
+    Vector3D shadingNormal(int x, int y, const Vector3D &scale) const;
+    void addCell(Element &element, const Vector3D &scale, int x, int y, int textureId, const Vector2D &t0, const Vector2D &tu, const Vector2D &tv) const;
 
 private:
-	std::vector<BetaSpline> m_splines;
-    std::vector<unsigned short> indices;
-
     Surface *m_surface;
 };
 

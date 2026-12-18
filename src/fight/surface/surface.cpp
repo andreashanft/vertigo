@@ -52,7 +52,7 @@ const float ShadeOriginAhead = 4;
 
 
 Surface::Surface() :
-    m_tesselator(Level, this)
+    m_tesselator(this)
 {
 }
 
@@ -65,7 +65,6 @@ void Surface::load(const String &name, int maxheightscale, int mapping)
     file.setSection("height");
     m_heightMap = gfx::Image::loadPCX(String("vfx:surface/%2").arg(file.value("name").toString().replace("\\", "/")));
     m_lightFactors.assign(256*256, 1.0f);
-    m_straightness.assign(256*256, 0.0f);
 
     // three floats, from which the 32 heights of the map are scaled
     auto load = [](const String &name, std::size_t offset) {
@@ -204,7 +203,7 @@ void Surface::darken(int x, int y, float factor)
 
 void Surface::invalidate(int x, int y)
 {
-    // the spline reaches two cells beyond its points
+    // a point's shading takes in the cells around it
     for (int by = (y - 2) & ~7; by <= ((y + 3) & ~7); by += 8)
         for (int bx = (x - 2) & ~7; bx <= ((x + 3) & ~7); bx += 8)
             m_elements.erase((by << 16) + bx);
@@ -234,62 +233,20 @@ void Surface::setHeight(int x, int y, int refx, int refy)
             m_heightMap.setPixel(x + dx, y + dy, i);
         }
     }
-}
-
-
-void Surface::lift(int x, int y, int refx, int refy)
-{
-    if (!m_heightMap.valid(refx, refy))
-        return;
-    setHeight(x, y, refx, refy);
-    m_lifts.push_back(Point(x, y));
-}
-
-
-void Surface::straighten(int x, int y)
-{
-    for (int dy = -1; dy < 3; dy++)
-        for (int dx = -1; dx < 3; dx++)
-            m_straightness[(((y + dy) & 0xff) << 8) + ((x + dx) & 0xff)] = 1;
     invalidate(x, y);
 }
 
 
-// The original's ground runs straight between the map's corners: a lifted cell is flat and falls
-// off to the next corners in straight slopes. Vertigo's ground is a spline that only runs near
-// its points, smoothing that edge into a long curve that leaves the cluster's foot floating or
-// sunk and narrows the valleys between pipes; around a lifted cell it runs straight as well, and
-// over the next cell back into the spline (Tesselator::straighten)
-void Surface::settle()
+bool Surface::testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, bool sides)
 {
-    for (const Point &lift : m_lifts)
-        for (int dy = -1; dy < 3; dy++)
-            for (int dx = -1; dx < 3; dx++)
-                m_straightness[(((lift.y + dy) & 0xff) << 8) + ((lift.x + dx) & 0xff)] = 1;
-    m_lifts.clear();
-    m_elements.clear();
-}
-
-
-bool Surface::testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal)
-{
-    // each step's end is tested against its cell's highest point, and only below that against the
-    // ground itself, which also tells where the step went under
     const float step = 0.5f*std::min(m_scale.x, m_scale.y);
     const int steps = std::max(1, int(std::ceil(glm::length(Vector2D(end - start))/step)));
     Vector3D from = start;
     for (int i = 1; i <= steps; i++)
     {
         const Vector3D to = i == steps ? end : glm::mix(start, end, float(i)/steps);
-        const int x0 = to.x / m_scale.x / 8;
-        const int y0 = to.y / m_scale.y / 8;
-        Element &element = getElement(x0*8, y0*8);
-        if (element.testCollision(to, radius) && m_tesselator.intersect(from/m_scale, to/m_scale, radius/m_scale.z, position, normal))
-        {
-            position *= m_scale;
-            normal = glm::normalize(normal/m_scale);
+        if (m_tesselator.intersect(from, to, radius, sides, position, normal))
             return true;
-        }
         from = to;
     }
     return false;
@@ -312,7 +269,7 @@ Element& Surface::getElement(int x, int y)
     Element &element = m_elements.emplace(std::piecewise_construct,
         std::forward_as_tuple(id),
         std::forward_as_tuple(this, Rect(x, y, 8, 8))).first->second;
-    m_tesselator.tesselate(element, Level, m_scale, m_textureMap, m_textureDir, m_mapping);
+    m_tesselator.tesselate(element, m_scale, m_textureMap, m_textureDir, m_mapping);
     return element;
 }
 

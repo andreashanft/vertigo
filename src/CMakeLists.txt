@@ -81,8 +81,6 @@ set(SOURCES
     fight/boats/tank.cpp
     fight/boats/tank.h
 
-    fight/surface/betaspline.cpp
-    fight/surface/betaspline.h
     fight/surface/element.cpp
     fight/surface/element.h
     fight/surface/surface.cpp
