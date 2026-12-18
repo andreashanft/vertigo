@@ -49,7 +49,6 @@ Missions and the campaign:
 
 Units' behaviour:
 
-- Which of `car` 2 and 6 is left (Vertigo turns 2 left).
 - A tower's salvo in detail (KNOWLEDGE.md 4.3): whether its mountings fire
   in the same frame or one after the other (Vertigo's one per step, as a
   round's barrels), and whether an energy gun on a tower fires all the

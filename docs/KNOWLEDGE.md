@@ -1024,10 +1024,12 @@ it), facing `Alpha` (counter-clockwise from the bow).
 
 ### 5.14 Towers
 
-- `car` (CardinalPatrol, CardinalAttack, Ambush) is a quarter turn: 2 is 90°
-  one way, 4 is 180°, 6 the other way; 0, odd values and the frequent 10 are
-  straight ahead. A tower sweeps about that heading; a boat in ambush points
-  its nose that way.
+- `car` (CardinalPatrol, CardinalAttack, Ambush) is a heading that turns
+  clockwise, as `card` does: 2 is east, 4 is south and 6 is west. North is
+  the heading for 0, for odd values and for the frequent 10. A tower sweeps
+  about that heading; a boat in ambush points its nose that way. The towers
+  along the last canyon of S02205 show the direction: those on its eastern
+  rim have 6 and those on its western rim have 2, so each faces the canyon.
 - Towers look with their own sensor (`sen`, `senr`; the order's `rad` is
   never read), keep a target while they detect it and take whoever hits them
   if nearer; CardinalAttack takes its enemy (the first living unit of `ene`
