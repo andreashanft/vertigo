@@ -176,6 +176,7 @@ private:
     // the 2D cockpit's shake, in the art's pixels
     Matrix cockpitShake() const;
     Matrix cockpitEnlargement() const;
+    Matrix cockpitPanel(float distance) const;
     void drawRadioMessage();
     void drawChaseInstruments();
     void updateLook(float elapsedTime);
