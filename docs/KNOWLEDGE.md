@@ -1042,7 +1042,9 @@ it), facing `Alpha` (counter-clockwise from the bow).
   After losing a target the turret turns back to the centre first.
 - A gun turret (`GUNTUR*.DES`) turns as a bomber's, its guns from 5° down
   (15° when turned to an angle), leads exactly and fires each arm's gun
-  within 14° at any distance and whatever the terrain.
+  within 14° at any distance and whatever the terrain. It aims from the
+  middle between its arms' guns, at their muzzles, and the shots fly along
+  the arms. The arms of GUNTUR3 sit 3.1 m above the turret's pivot.
 - A torpedo turret turns only about the vertical and tries a torpedo every
   2–3.5 s from its next tube (TORTUR0 has 6) along its level forward: within
   18° for `tor` 0 and 1, within 21.6° for the others while the target has
