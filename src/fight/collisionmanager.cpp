@@ -78,19 +78,39 @@ void CollisionManager::removeObject(Object *object)
 Object* CollisionManager::testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache, const Object *ignore,
                                         const std::function<bool(const Object *)> &accept)
 {
+    return test(start, end, radius, position, normal, collisionCache, ignore, accept, false);
+}
+
+
+Object* CollisionManager::testShot(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache, const Object *ignore,
+                                   const std::function<bool(const Object *)> &accept)
+{
+    return test(start, end, radius, position, normal, collisionCache, ignore, accept, true);
+}
+
+
+Object* CollisionManager::test(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache, const Object *ignore,
+                               const std::function<bool(const Object *)> &accept, bool shot)
+{
     Vector3D dir = end - start;
     float distance = glm::length(dir);
     dir /= distance;
 
     Object *collisionObject = NULL;
     for (Object *object : m_objects)
-        if (object != ignore && object->isEnabled() && object->box().test(end, radius) && (!accept || accept(object)))
+    {
+        if (object == ignore || !object->isEnabled())
+            continue;
+        const float sphere = shot ? object->shotRadius() : 0;
+        if ((sphere > 0 || object->box().test(end, radius)) && (!accept || accept(object)))
         {
             bool collision = false;
             float d;
             Vector3D pos, norm;
 
-            if (object->isStatic() && collisionCache)
+            if (sphere > 0)
+                collision = sphereContact(start, dir, object->position(), radius + sphere, d, norm);
+            else if (object->isStatic() && collisionCache)
             {
                 if (collisionCache->testObject(object, collision, pos, norm))
                     d = glm::dot(pos - start, dir);
@@ -113,6 +133,7 @@ Object* CollisionManager::testCollision(const Vector3D &start, const Vector3D &e
                 collisionObject = object;
             }
         }
+    }
     return collisionObject;
 }
 

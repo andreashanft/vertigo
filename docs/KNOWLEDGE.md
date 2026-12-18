@@ -1044,7 +1044,10 @@ it), facing `Alpha` (counter-clockwise from the bow).
   (15° when turned to an angle), leads exactly and fires each arm's gun
   within 14° at any distance and whatever the terrain. It aims from the
   middle between its arms' guns, at their muzzles, and the shots fly along
-  the arms. The arms of GUNTUR3 sit 3.1 m above the turret's pivot.
+  the arms. The arms of GUNTUR3 sit 3.1 m above the turret's pivot. A target
+  up to 14° below the guns' lowest pitch is fired at all the same: the shots
+  then pass over its centre and hit only what reaches up to them
+  ([7.1](#71-the-contact-table-and-factions)).
 - A torpedo turret turns only about the vertical and tries a torpedo every
   2–3.5 s from its next tube (TORTUR0 has 6) along its level forward: within
   18° for `tor` 0 and 1, within 21.6° for the others while the target has
@@ -1452,6 +1455,12 @@ line is marked `L` for the shots and torpedoes and `S` for everything else.
 - An `L` object is the sphere of its own radius and scale, and it meets the
   shape of an `S` object: first the spheres of the object's parts, then
   their polygons.
+- The player's boat has no polygons in a contact, so a shot or a torpedo
+  hits it as soon as it reaches the sphere of the hull about the boat's
+  position. That sphere has the radius of the hull's farthest point without
+  the `RadiusScale`: 4.8 m for the Hiob, 5.6 m for the Gator, 7.1 m for the
+  Succubus and 7.9 m for the Zorn. A shot that passes well above or below
+  the hull still hits.
 - The player's boat is the exception among the `S` objects. In a contact
   with another `S` object it is a sphere of 1.5 m radius, whatever its hull
   and its `RadiusScale`, and it meets the other object's shape as a shot

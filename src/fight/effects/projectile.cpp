@@ -85,8 +85,8 @@ bool Projectile::update(float elapsedTime)
         return true;
     }
     const int faction = m_faction;
-    Object *collision = m_scenario->collisionManager().testCollision(m_position, newPos, m_billboard->collisionRadius(), pos, normal, &m_collisionCache, m_owner,
-                                                                     [faction](const Object *object) { return ActiveObject::touches(object, faction); });
+    Object *collision = m_scenario->collisionManager().testShot(m_position, newPos, m_billboard->collisionRadius(), pos, normal, &m_collisionCache, m_owner,
+                                                                [faction](const Object *object) { return ActiveObject::touches(object, faction); });
     // a piece of debris before that stops the shot (docs/ROADMAP.md, appendix Q)
     Particles::DebrisHit debris;
     if (m_scenario->effectManager().hitDebris(m_position, collision ? pos : newPos, m_billboard->collisionRadius(), m_billboard->velocity(), m_kineticStrength, debris))

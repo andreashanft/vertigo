@@ -41,6 +41,9 @@ public:
     ~Player();
 
 public:
+    // The player's boat has no hull in a contact: a shot or a torpedo that reaches the sphere of
+    // the hull's farthest point about the boat's position hits it (KNOWLEDGE.md 7.1).
+    float shotRadius() const override { return modelRadius(); }
     int shield(int index) const { return m_shield[index]; };
     const Gun& playerGun() const { return m_gun; }
 
