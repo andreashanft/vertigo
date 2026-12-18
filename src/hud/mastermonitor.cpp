@@ -49,15 +49,17 @@ MasterMonitor::MasterMonitor(HUD *hud, Rect rect, Rect observationRect, txt::Des
 
 void MasterMonitor::draw()
 {
-    if (m_hud->scenario()->monitorBlanked(fight::Scenario::Monitor::Master))
-        return;
-    // a menu in place of the target and the voxel radar
+    // A menu takes the place of the target and the voxel radar. The radiation near the surface
+    // does not blank it: most menus stop the mission's time, so a blanked monitor would stay
+    // blank and hide the menu for good.
     if (m_hud->menu().onScreen())
     {
         m_lamp.draw(m_hud->scenario()->target().isLocked());
         m_hud->menu().drawOnScreen();
         return;
     }
+    if (m_hud->scenario()->monitorBlanked(fight::Scenario::Monitor::Master))
+        return;
 
     Point pos;
     bool isFriend = true;
