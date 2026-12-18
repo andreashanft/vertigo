@@ -1455,12 +1455,16 @@ line is marked `L` for the shots and torpedoes and `S` for everything else.
 - An `L` object is the sphere of its own radius and scale, and it meets the
   shape of an `S` object: first the spheres of the object's parts, then
   their polygons.
-- The player's boat has no polygons in a contact, so a shot or a torpedo
-  hits it as soon as it reaches the sphere of the hull about the boat's
-  position. That sphere has the radius of the hull's farthest point without
-  the `RadiusScale`: 4.8 m for the Hiob, 5.6 m for the Gator, 7.1 m for the
-  Succubus and 7.9 m for the Zorn. A shot that passes well above or below
-  the hull still hits.
+- Seen from the cockpit, the player's boat has no polygons in a contact, so
+  a shot or a torpedo hits it as soon as it reaches the sphere of the hull
+  about the boat's position. That sphere has the radius of the hull's
+  farthest point without the `RadiusScale`: 4.8 m for the Hiob, 5.6 m for
+  the Gator, 7.1 m for the Succubus and 7.9 m for the Zorn. A shot that
+  passes well above or below the hull still hits.
+- In an outside view ([10](#10-views-from-outside)) the player's boat has
+  its hull, and a shot or a torpedo meets its polygons as any other
+  unit's. The same shot can therefore hit the boat from the cockpit and
+  miss it in the chase view.
 - The player's boat is the exception among the `S` objects. In a contact
   with another `S` object it is a sphere of 1.5 m radius, whatever its hull
   and its `RadiusScale`, and it meets the other object's shape as a shot

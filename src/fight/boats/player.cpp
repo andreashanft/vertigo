@@ -189,6 +189,12 @@ const float ImpactSpeed = 1.0f;
 } // namespace
 
 
+float Player::shotRadius() const
+{
+    return m_scenario->outside() ? 0 : modelRadius();
+}
+
+
 void Player::damage(int kinetic, int shock, const Vector3D &position, ActiveObject *attacker)
 {
     if (attacker && attacker != this)
