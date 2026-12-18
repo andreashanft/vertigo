@@ -140,6 +140,12 @@ bool Mine::update(float elapsedTime)
 }
 
 
+float Mine::groundClearance() const
+{
+    return GroundClearance*radius();
+}
+
+
 float Mine::radius() const
 {
     return 0.5f*std::max(m_box.dim().x, std::max(m_box.dim().y, m_box.dim().z));

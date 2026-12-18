@@ -62,6 +62,16 @@ public:
     // the ground runs straight between the map's corners in the cell and its eight neighbours
     void lift(int x, int y, int refx, int refy);
     void settle();
+    // a tower or an active building flattens its cell to the height of the cell's own corner
+    void flatten(int x, int y) { setHeight(x, y, x, y); }
+    // once it is there, the ground runs straight in its cell and the eight around it, as around a
+    // lifted cluster. The terrain around the cell is built anew on its next draw
+    void straighten(int x, int y);
+    // the height of the corner of a cell, in metres
+    float cornerHeight(int x, int y) const { return height(x, y)*m_scale.z; }
+    // the height of the original's ground in the middle of a cell, in metres: the mean of the
+    // cell's eastern and southern corners (docs/KNOWLEDGE.md 3.2)
+    float cellMiddleHeight(int x, int y) const { return 0.5f*(height(x + 1, y) + height(x, y + 1))*m_scale.z; }
     // 1 at the corners of cells where the ground runs straight, 0 elsewhere
     float straightness(int x, int y) const { return m_straightness[((y & 0xff) << 8) + (x & 0xff)]; }
     // a building or tower darkens the ground it stands on: the light part of the shading at the

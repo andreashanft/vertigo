@@ -52,6 +52,7 @@ class Torpedo;
 
 class Object;
 class NavPoint;
+class Mine;
 
 class Scenario : public util::DeferredDeletable
 {
@@ -298,8 +299,13 @@ private:
     std::list<std::unique_ptr<Torpedo>> m_torpedoes;
     int m_torpedoesLaunched = 0;
     std::map<std::pair<int, int>, Vector3D> m_currentGrid; // by 2x2 block
-    struct GroundMark { Object *object; int x, y; float shade; };
+    // a tower or an active building in its cell, at the height z
+    struct GroundMark { Object *object; int x, y; float shade; float z; };
     std::vector<GroundMark> m_groundMarks; // the units that haven't appeared yet
+    // a mine of an entry: the original's ground under it, hei metres over that for the entry's
+    // lowest mine and above metres for this one
+    struct MineSeat { Mine *mine; float ground, hei, above; };
+    std::vector<MineSeat> m_mineSeats;     // the mines that haven't got their height yet
     std::vector<NavPoint*> m_navPoints;
     std::vector<ActiveObject*> m_playerAttackers;
     std::vector<std::unique_ptr<DecoyContact>> m_decoyContacts;

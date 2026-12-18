@@ -495,10 +495,11 @@ if (m_scenario && !m_options.trace.empty() && m_scenario->time() >= m_nextTrace)
                 if (record.id != id)
                     continue;
                 const Vector3D pos = record.object->position();
-                String line = String("%1 t%2 %3: cell %4 %5 h%6")
+                String line = String("%1 t%2 %3: cell %4 %5 h%6 z%7")
                     .arg(m_options.scenario).arg(int(m_scenario->time())).arg(id)
                     .arg(pos.x/scale.x, 0, 'f', 1).arg(pos.y/scale.y, 0, 'f', 1)
-                    .arg(int(pos.z - m_scenario->surface().heightAt(pos.x, pos.y)));
+                    .arg(int(pos.z - m_scenario->surface().heightAt(pos.x, pos.y)))
+                    .arg(pos.z, 0, 'f', 1);
                 if (!record.object->isEnabled())
                     line += " disabled";
                 if (fight::ActiveObject *unit = dynamic_cast<fight::ActiveObject *>(record.object)) {

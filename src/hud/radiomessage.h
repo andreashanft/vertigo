@@ -37,7 +37,10 @@ public:
     RadioMessage(HUD *hud, Rect rect);
 
 public:
-    // in another place of the 640x480 view (the views' from outside)
+    // The HUD draws the message itself, apart from the cockpit's instruments (HUD::drawRadioMessage):
+    // in its place in the cockpit, or in another place of the 640x480 view (the views from outside)
+    const Rect& rect() const { return m_rect; }
+    void drawInPlace() { drawAt(m_rect); }
     void drawAt(const Rect &rect);
 
 protected:
