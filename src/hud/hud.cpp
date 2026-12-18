@@ -859,8 +859,8 @@ Matrix HUD::cockpitEnlargement() const
 }
 
 
-// The radio message is at the place that the cockpit's description file gives it, in the 2D and
-// in the 3D cockpit, and it shakes with the 2D cockpit (docs/KNOWLEDGE.md 9.12). It is not
+// The 2D cockpit's radio message is at the place that the cockpit's description file gives it,
+// and it shakes with the cockpit (docs/KNOWLEDGE.md 9.12). It is not
 // enlarged with the art: most cockpits have the line in the last rows of the picture, which the
 // enlargement would move out of it. A shake moves the line no further than the picture's edge
 void HUD::drawRadioMessage()
@@ -1019,9 +1019,11 @@ bool HUD::drawModel(double pixelRatio)
     gfx::Pipeline::setProjection(viewTurn(m_scenario->projectionMatrix(), glm::mat3(head))*m_noScaleProjectionMatrix);
     m_noScaleWidget.doDraw();
 
-    // the radio message is where the 2D cockpit shows it: on the model it would move with the
-    // pilot's head
-    drawRadioMessage();
+    // The radio message is at the place where the 2D cockpit shows it. It turns with the pilot's
+    // look as the HUD in the window does, but the head's shake does not move it.
+    m_integerScale = true;
+    gfx::Pipeline::setProjection(viewTurn(m_scenario->projectionMatrix(), glm::mat3(lookTransform()))*m_integerScaleProjectionMatrix);
+    m_radioMessage->drawInPlace();
     gfx::Pipeline::setProjection(m_integerScaleProjectionMatrix);
     m_menu->doDraw();
     m_pages->doDraw();
