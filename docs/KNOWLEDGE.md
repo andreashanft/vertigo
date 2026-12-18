@@ -432,7 +432,9 @@ Every vertex of the terrain gets a brightness of ambient × (1 − d/cueing),
 not below zero, plus light × ((back − d)/(back − front))^power × cos, where d
 is the distance from a point 8 m above and 4 m ahead of the eye and cos the
 cosine between the vertex's vector and the direction to that point, not
-clamped; the light part is nothing beyond its back plane. The vertex's vector
+clamped; the light part is nothing beyond its back plane. The sum is limited
+at each vertex to the shading table's range, from 0 to 2, before it is
+interpolated. The vertex's vector
 is the normalised sum of the normalised normals of the six triangles around it
 (the `gouraud.xyz` file the surface descriptions name would replace that, but
 none exists).
