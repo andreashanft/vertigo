@@ -189,6 +189,12 @@ const float ImpactSpeed = 1.0f;
 } // namespace
 
 
+float Player::shotRadius() const
+{
+    return m_scenario->outside() ? 0 : modelRadius();
+}
+
+
 void Player::damage(int kinetic, int shock, const Vector3D &position, ActiveObject *attacker)
 {
     if (attacker && attacker != this)
@@ -518,7 +524,7 @@ bool Player::update(float elapsedTime)
     while (glm::length2(delta) > 1e-5f && count < 5)
     {
         Vector3D posSurface, normSurface;
-        bool colSurface = m_scenario->surface().testCollision(m_position, m_position + delta, 1.5f, posSurface, normSurface);
+        bool colSurface = m_scenario->surface().testCollision(m_position, m_position + delta, 1.5f, posSurface, normSurface, true);
 
         Vector3D posObject, normObject;
         // trash and the player don't touch (docs/ROADMAP.md, appendix Q); torpedoes see to their

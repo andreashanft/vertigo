@@ -64,6 +64,11 @@ public:
     // the nearest object a sphere moving from start to end hits; accept() can leave objects out
     Object* testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache = nullptr, const Object *ignore = nullptr,
                           const std::function<bool(const Object *)> &accept = nullptr);
+    // The nearest object that a shot or a torpedo hits on its way from start to end, the shot
+    // being a sphere of this radius. An object with a shot sphere (Object::shotRadius()) is hit
+    // as that sphere about its position, any other object by its shape as in testCollision().
+    Object* testShot(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache = nullptr, const Object *ignore = nullptr,
+                     const std::function<bool(const Object *)> &accept = nullptr);
     // The nearest unit that a unit meets on its way from start to end, the unit being a sphere
     // of this radius. A unit with a contact sphere (Object::contactRadius()) is met as that
     // sphere about its position, any other object by its shape as in testCollision(). position
@@ -72,6 +77,8 @@ public:
                         const std::function<bool(const Object *)> &accept = nullptr);
 
 private:
+    Object* test(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, CollisionCache *collisionCache, const Object *ignore,
+                 const std::function<bool(const Object *)> &accept, bool shot);
 
 private:
     std::vector<Object*> m_objects;

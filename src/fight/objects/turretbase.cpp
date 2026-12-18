@@ -103,6 +103,9 @@ void TurretBase::arm(int model, txt::DesFile &file)
     std::vector<Vector3D> muzzles;
     for (const Vector3D &muzzle : mount.muzzles)
         muzzles.push_back(muzzle*m_scale);
+    m_muzzleCentre = Vector3D(0);
+    for (const Vector3D &muzzle : muzzles)
+        m_muzzleCentre += muzzle/float(muzzles.size());
     turretFile.setSection("cluster");
     const bool twoArms = turretFile.contains("arml") && turretFile.value("arml").toString() != "no";
     for (std::unique_ptr<UnitGun> *gun : { &m_unitGun, &m_armGun })
@@ -120,7 +123,7 @@ void TurretBase::arm(int model, txt::DesFile &file)
 
 void TurretBase::track(const Vector3D &point, bool bounded, float centre)
 {
-    const Vector3D way = point - pivot();
+    const Vector3D way = point - muzzles();
     const float yaw = std::atan2(way.x, way.y);
     if (bounded && glm::abs(std::remainder(yaw - centre, glm::two_pi<float>())) > glm::half_pi<float>())
     {
@@ -151,6 +154,21 @@ Vector3D TurretBase::nextTube()
     const Vector3D tube = m_tubes[m_nextTube];
     m_nextTube = (m_nextTube + 1) % int(m_tubes.size());
     return pivot() + turn*(tube*m_scale);
+}
+
+
+// The arms carry the guns above the pivot, and the shots fly along the arms. A turret that aimed
+// from its pivot would send its shots past the target by that height.
+Vector3D TurretBase::muzzles() const
+{
+    if (!m_unitGun)
+        return pivot();
+    const Vector3D dir = aim();
+    const Vector3D right = Vector3D(std::cos(m_yaw), -std::sin(m_yaw), 0);
+    const Vector3D up = glm::cross(right, dir);
+    const glm::mat3 turn = glm::mat3(glm::rotate(-m_yaw, Vector3D(0, 0, 1)));
+    const Vector3D arms = m_armGun ? (m_armOffset[0] + m_armOffset[1])*0.5f : m_armOffset[0];
+    return pivot() + turn*(arms*m_scale) + right*m_muzzleCentre.x + dir*m_muzzleCentre.y + up*m_muzzleCentre.z;
 }
 
 

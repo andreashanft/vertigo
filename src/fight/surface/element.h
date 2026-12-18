@@ -47,7 +47,6 @@ public:
     float maxZ() const { return m_maxZ; }
     float minZ() const { return m_minZ; }
     Vector3D center() const;
-    bool testCollision(const Vector3D &center, float radius);
 
 private:
     struct ElementSubset
@@ -64,7 +63,6 @@ private:
     Rect m_rect;
     float m_maxZ;
     float m_minZ;
-    std::vector<float> m_heights;
 
     std::map<int, ElementSubset> m_subsets;
 };

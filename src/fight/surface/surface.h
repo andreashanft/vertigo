@@ -55,25 +55,17 @@ public:
     float height(int x, int y) const;
     // false if the texture couldn't be loaded
     bool bindTexture(int textureId);
-    // a building's cluster flattens the ground: the cell and its neighbours to the east, south and
-    // south-east take the reference cell's height (docs/ROADMAP.md, appendix M)
+    // A building's cluster, a tower or an active building flattens the ground: the cell's four
+    // corners take the reference cell's height (docs/KNOWLEDGE.md 3.2). The terrain around the
+    // cell is built anew on its next draw.
     void setHeight(int x, int y, int refx, int refy);
-    // the same for a cluster that stands at the reference cell's height: once settle() has run,
-    // the ground runs straight between the map's corners in the cell and its eight neighbours
-    void lift(int x, int y, int refx, int refy);
-    void settle();
     // a tower or an active building flattens its cell to the height of the cell's own corner
     void flatten(int x, int y) { setHeight(x, y, x, y); }
-    // once it is there, the ground runs straight in its cell and the eight around it, as around a
-    // lifted cluster. The terrain around the cell is built anew on its next draw
-    void straighten(int x, int y);
     // the height of the corner of a cell, in metres
     float cornerHeight(int x, int y) const { return height(x, y)*m_scale.z; }
-    // the height of the original's ground in the middle of a cell, in metres: the mean of the
-    // cell's eastern and southern corners (docs/KNOWLEDGE.md 3.2)
+    // the height of the ground in the middle of a cell, in metres: the mean of the cell's eastern
+    // and southern corners (docs/KNOWLEDGE.md 3.2)
     float cellMiddleHeight(int x, int y) const { return 0.5f*(height(x + 1, y) + height(x, y + 1))*m_scale.z; }
-    // 1 at the corners of cells where the ground runs straight, 0 elsewhere
-    float straightness(int x, int y) const { return m_straightness[((y & 0xff) << 8) + (x & 0xff)]; }
     // a building or tower darkens the ground it stands on: the light part of the shading at the
     // cell's four corners is this share of its own (docs/ROADMAP.md, appendix N)
     void darken(int x, int y, float factor);
@@ -81,9 +73,11 @@ public:
     void invalidate(int x, int y);
     // that share at a point of the map (in cells), between the corners
     float lightFactor(float x, float y) const;
-    // where the way from start to end, swept by the radius, first meets the ground; the way may be
-    // long (a line of sight), it is followed in steps of half a cell
-    bool testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal);
+    // Where a sphere of this radius first meets the ground on its way from start to end. The way
+    // may be long (a line of sight); it is followed in steps of half a cell. The sphere's lowest
+    // point is tested against the ground under its centre. With sides, the sphere also meets a
+    // wall beside it.
+    bool testCollision(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal, bool sides = false);
 
 private:
     Element& getElement(int x, int y);
@@ -95,8 +89,6 @@ private:
     std::map<int, Element> m_elements;
     gfx::Image m_heightMap;
     std::vector<float> m_lightFactors; // per corner of the map's cells
-    std::vector<float> m_straightness; // the same
-    std::vector<Point> m_lifts;
     std::vector<char> m_textureMap;
     std::vector<char> m_textureDir;
     Vector3D m_scale;
@@ -105,7 +97,6 @@ private:
     gfx::Pipeline::TableShading m_shading;
 
 private:
-    static const int Level = 3;
     Tesselator m_tesselator;
 };
 

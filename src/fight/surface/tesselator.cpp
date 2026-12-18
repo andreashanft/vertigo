@@ -17,8 +17,11 @@
 
 #include "tesselator.h"
 #include "element.h"
+#include "groundshape.hpp"
 #include "surface.h"
 
+#include <algorithm>
+#include <cmath>
 #include <deque>
 #include <glm/geometric.hpp>
 #include <glm/gtx/norm.hpp>
@@ -27,249 +30,218 @@
 namespace fight {
 
 
-Tesselator::Tesselator(int MaxLevel, Surface *surface) :
+namespace {
+
+// the point of the triangle a, b, c that is nearest to p
+Vector3D closestPoint(const Vector3D &p, const Vector3D &a, const Vector3D &b, const Vector3D &c)
+{
+    const Vector3D ab = b - a, ac = c - a, ap = p - a;
+    const float d1 = glm::dot(ab, ap), d2 = glm::dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0)
+        return a;
+    const Vector3D bp = p - b;
+    const float d3 = glm::dot(ab, bp), d4 = glm::dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3)
+        return b;
+    const float vc = d1*d4 - d3*d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0)
+        return a + ab*(d1/(d1 - d3));
+    const Vector3D cp = p - c;
+    const float d5 = glm::dot(ab, cp), d6 = glm::dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6)
+        return c;
+    const float vb = d5*d2 - d1*d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0)
+        return a + ac*(d2/(d2 - d6));
+    const float va = d3*d6 - d5*d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0)
+        return b + (c - b)*((d4 - d3)/((d4 - d3) + (d5 - d6)));
+    const float denominator = 1/(va + vb + vc);
+    return a + ab*(vb*denominator) + ac*(vc*denominator);
+}
+
+}
+
+
+Tesselator::Tesselator(Surface *surface) :
     m_surface(surface)
 {
-	std::function<float(int, int)> height = [this](int x, int y) { return m_surface->height(x, y); };
-	for (int i = 0; i <= MaxLevel; i++)
-		m_splines.emplace_back(height, i, 1.0f, 0.0f);
-    InitIndices(MaxLevel);
 }
 
 
-void Tesselator::InitIndices(int MaxLevel)
+float Tesselator::heightAt(const Vector2D &pos) const
 {
-	int i, j, l, t;
-	int Level;
-
-	indices.reserve(4*(MaxLevel - 1)*(MaxLevel - 1)*3);
-
-	i = 0;
-	j = 1;
-	Level = 2;
-	while (Level <= MaxLevel)
-	{
-		int i0 = i;
-		int j0 = j;
-		for (t = 0; t < 4; t++)
-		{
-			for (l = 0; l < Level - 2; l++)
-			{
-                indices.push_back(i);
-                indices.push_back(j);
-				indices.push_back(j + 1);
-
-                indices.push_back(i);
-				j++;
-                indices.push_back(j);
-				i = (i - i0 + 1)%(4*Level - 8) + i0;
-                indices.push_back(i);
-			}
-            indices.push_back(i);
-            indices.push_back(j);
-            indices.push_back((j - j0 + 1)%(4*Level - 4) + j0);
-			j++;
-		}
-		i = j0;
-		Level++;
-	}
+    const int x = int(std::floor(pos.x)), y = int(std::floor(pos.y));
+    return cellHeight(m_surface->height(x, y), m_surface->height(x + 1, y), m_surface->height(x, y + 1), m_surface->height(x + 1, y + 1),
+                      pos.x - x, pos.y - y);
 }
 
 
-// the normal in the world, as long as the share of the light the ground gets there (Surface::darken)
-Vector3D Tesselator::shadingNormal(const Vector3D &normal, const Vector3D &position, const Vector3D &scale) const
+float Tesselator::heightAt(const Vector2D &pos, Vector3D &normal) const
 {
-    const Vector3D n = normal/scale;
-    const float length = glm::length(n);
-    return length > 0 ? n*(m_surface->lightFactor(position.x, position.y)/length) : n;
+    const int x = int(std::floor(pos.x)), y = int(std::floor(pos.y));
+    const float h00 = m_surface->height(x, y), h10 = m_surface->height(x + 1, y);
+    const float h01 = m_surface->height(x, y + 1), h11 = m_surface->height(x + 1, y + 1);
+    float alongX, alongY;
+    cellSlope(h00, h10, h01, h11, pos.x - x, pos.y - y, alongX, alongY);
+    normal = Vector3D(-alongX, -alongY, 1);
+    return cellHeight(h00, h10, h01, h11, pos.x - x, pos.y - y);
 }
 
 
-// Bilinear between the cell's corners, so a cell with its corners at one height is flat and its
-// neighbours slope straight off it; the share of that against the spline is bilinear between the
-// corners' straightness, eased, so it is all straight in a cell with straight corners and blends
-// over the next one
-void Tesselator::straighten(int x, int y, float u, float v, float &z, Vector3D &normal) const
+float Tesselator::worldHeight(float x, float y) const
 {
-    const float s00 = m_surface->straightness(x, y), s10 = m_surface->straightness(x + 1, y);
-    const float s01 = m_surface->straightness(x, y + 1), s11 = m_surface->straightness(x + 1, y + 1);
-    if (s00 == 0 && s10 == 0 && s01 == 0 && s11 == 0)
-        return;
-    auto bilinear = [u, v](float a00, float a10, float a01, float a11, float &du, float &dv) {
-        du = (a10 - a00)*(1 - v) + (a11 - a01)*v;
-        dv = (a01 - a00)*(1 - u) + (a11 - a10)*u;
-        return a00*(1 - u)*(1 - v) + a10*u*(1 - v) + a01*(1 - u)*v + a11*u*v;
-    };
-    float su, sv, hu, hv;
-    const float s = bilinear(s00, s10, s01, s11, su, sv);
-    const float h = bilinear(m_surface->height(x, y), m_surface->height(x + 1, y), m_surface->height(x, y + 1), m_surface->height(x + 1, y + 1), hu, hv);
-    const float w = s*s*(3 - 2*s), dw = 6*s*(1 - s);
-    // the spline's slopes from its normal (-dz/du, -dz/dv, 1)
-    const float zu = normal.z != 0 ? -normal.x/normal.z : 0, zv = normal.z != 0 ? -normal.y/normal.z : 0;
-    const float gu = zu + w*(hu - zu) + dw*su*(h - z), gv = zv + w*(hv - zv) + dw*sv*(h - z);
-    z += w*(h - z);
-    normal = Vector3D(-gu, -gv, 1);
+    const Vector3D &scale = m_surface->scale();
+    return heightAt(Vector2D(x/scale.x, y/scale.y))*scale.z;
 }
 
 
-float Tesselator::groundZ(BetaSpline &spline, int x, int y, float u, float v) const
+Vector3D Tesselator::worldNormal(float x, float y) const
 {
-    float z = spline.Beta_3_3(u, v).z;
-    Vector3D normal = spline.Beta_norm(u, v);
-    straighten(x, y, u, v, z, normal);
-    return z;
+    const Vector3D &scale = m_surface->scale();
+    Vector3D normal;
+    heightAt(Vector2D(x/scale.x, y/scale.y), normal);
+    return glm::normalize(normal/scale);
 }
 
 
-Vector3D Tesselator::groundNormal(BetaSpline &spline, int x, int y, float u, float v) const
+// The sphere is tested at its lowest point: that may be no lower than the ground under the
+// sphere's centre. With sides, the whole sphere is tested against the triangles of the ground
+// around it, so it also meets a wall beside it, and the direction out is at right angles to the
+// ground it meets.
+float Tesselator::penetration(const Vector3D &center, float radius, bool sides, Vector3D &normal) const
 {
-    float z = spline.Beta_3_3(u, v).z;
-    Vector3D normal = spline.Beta_norm(u, v);
-    straighten(x, y, u, v, z, normal);
-    return normal;
-}
+    // nothing of the ground near the sphere reaches up to it
+    const Vector3D &scale = m_surface->scale();
+    const int x0 = int(std::floor((center.x - radius)/scale.x)), x1 = int(std::floor((center.x + radius)/scale.x));
+    const int y0 = int(std::floor((center.y - radius)/scale.y)), y1 = int(std::floor((center.y + radius)/scale.y));
+    float highest = -1e9f;
+    for (int y = y0; y <= y1 + 1; y++)
+        for (int x = x0; x <= x1 + 1; x++)
+            highest = std::max(highest, m_surface->height(x, y)*scale.z);
+    if (highest <= center.z - radius)
+        return highest - (center.z - radius);
 
-
-void Tesselator::PrepareElementSubset(Element &element, int level, const Vector3D &scale, int x, int y, int textureId, const Vector2D &t0, const Vector2D &tu, const Vector2D &tv)
-{
-	int i, j, k, l;
-
-	k = element.numVertices(textureId);
-
-    BetaSpline &spline = m_splines[level];
-	spline.InitFrame(x, y);
-	Vector3D trans(x, y, 0);
-
-	float dt = 1.0f/(2*(level - 1));
-	int u = level - 1;
-	int v = level - 1;
-
-	Vector3D o = spline.Beta_3_3(u, v);
-	Vector3D n = spline.Beta_norm(u, v);
-    straighten(x, y, u*dt, v*dt, o.z, n);
-    element.addVertex(textureId, (o + trans)*scale, shadingNormal(n, o + trans, scale), t0 + tu*(u*dt) + tv*(v*dt));
-    float z = o.z;
-
-	l = 2;
-	while (l <= level)
-	{
-		u -= 1;
-		v -= 1;
-		int du = 2;
-		int dv = 0;
-		for (j = 0; j < 4; j++)
-		{
-			for (i = 0; i < l - 1; i++, u += du, v += dv)
-			{
-				o = spline.Beta_3_3(u, v);
-                n = spline.Beta_norm(u, v);
-                straighten(x, y, u*dt, v*dt, o.z, n);
-                element.addVertex(textureId, (o + trans)*scale, shadingNormal(n, o + trans, scale), t0 + tu*(u*dt) + tv*(v*dt));
-			}
-			int tmp = du;
-			du = -dv;
-			dv = tmp;
-		}
-		l++;
-	}
-
-	for (i = 0; i < 4*(level - 1)*(level - 1); i++)
-        element.addTriangle(textureId, k + indices[i*3 + 0], k + indices[i*3 + 2], k + indices[i*3 + 1]);
-}
-
-
-float Tesselator::heightAt(const Vector2D &pos)
-{
-    const int x = pos.x;
-    const int y = pos.y;
-    const float dx = pos.x - x;
-    const float dy = pos.y - y;
-
-    BetaSpline &spline = m_splines[2];
-	spline.InitFrame(x, y);
-
-    return groundZ(spline, x, y, dx, dy);
-}
-
-
-float Tesselator::heightAt(const Vector2D &pos, Vector3D &normal)
-{
-    const int x = pos.x;
-    const int y = pos.y;
-    const float dx = pos.x - x;
-    const float dy = pos.y - y;
-
-    BetaSpline &spline = m_splines[2];
-	spline.InitFrame(x, y);
-
-    float z = spline.Beta_3_3(dx, dy).z;
-    normal = spline.Beta_norm(dx, dy);
-    straighten(x, y, dx, dy, z, normal);
-    return z;
-}
-
-
-bool Tesselator::intersect(const Vector3D &start, const Vector3D &end, float radius, Vector3D &position, Vector3D &normal)
-{
-    BetaSpline &spline = m_splines[2];
-
-    int x = start.x;
-    int y = start.y;
-	spline.InitFrame(x, y);
-    float dx = start.x - x;
-    float dy = start.y - y;
-
-    float z = groundZ(spline, x, y, dx, dy);
-    position = Vector3D(start.x, start.y, z + radius + 1e-5);
-    if (z > start.z - radius)
+    if (!sides || radius < 0.01f)
     {
-        normal = groundNormal(spline, x, y, dx, dy);
-		return true;
+        normal = worldNormal(center.x, center.y);
+        return worldHeight(center.x, center.y) - (center.z - radius);
     }
 
-    if (x != (int)end.x || y != (int)end.y)
+    float deepest = -1e9f;
+    const int ownX = int(std::floor(center.x/scale.x)), ownY = int(std::floor(center.y/scale.y));
+    const bool ownFirst = (center.x/scale.x - ownX) + (center.y/scale.y - ownY) <= 1;
+    for (int y = y0; y <= y1; y++)
     {
-        x = end.x;
-        y = end.y;
-    	spline.InitFrame(x, y);
+        for (int x = x0; x <= x1; x++)
+        {
+            const Vector3D p00 = Vector3D(x, y, m_surface->height(x, y))*scale, p10 = Vector3D(x + 1, y, m_surface->height(x + 1, y))*scale;
+            const Vector3D p01 = Vector3D(x, y + 1, m_surface->height(x, y + 1))*scale, p11 = Vector3D(x + 1, y + 1, m_surface->height(x + 1, y + 1))*scale;
+            const Vector3D triangles[2][3] = { { p00, p10, p01 }, { p11, p01, p10 } };
+            for (int i = 0; i < 2; i++)
+            {
+                const Vector3D &a = triangles[i][0], &b = triangles[i][1], &c = triangles[i][2];
+                Vector3D plane = glm::normalize(glm::cross(b - a, c - a));
+                if (plane.z < 0)
+                    plane = -plane;
+                const float above = glm::dot(center - a, plane);
+                if (above <= 0)
+                {
+                    // the centre is in the ground already, under this triangle: out at right
+                    // angles to it
+                    if (x == ownX && y == ownY && (i == 0) == ownFirst && radius - above > deepest)
+                    {
+                        deepest = radius - above;
+                        normal = plane;
+                    }
+                    continue;
+                }
+                const Vector3D way = center - closestPoint(center, a, b, c);
+                const float distance = glm::length(way);
+                if (distance > 1e-5f && radius - distance > deepest)
+                {
+                    deepest = radius - distance;
+                    normal = way/distance;
+                }
+            }
+        }
     }
-    dx = end.x - x;
-    dy = end.y - y;
+    return deepest;
+}
 
-    z = groundZ(spline, x, y, dx, dy);
-    if (z <= end.z - radius)
+
+bool Tesselator::intersect(const Vector3D &start, const Vector3D &end, float radius, bool sides, Vector3D &position, Vector3D &normal) const
+{
+    // a sphere that starts in the ground leaves it along the direction out
+    float depth = penetration(start, radius, sides, normal);
+    if (depth > 0)
+    {
+        position = start;
+        for (int i = 0; i < 16 && depth > 0; i++)
+        {
+            Vector3D out;
+            // (without sides the depth is measured straight down)
+            position += normal*(sides ? depth + 1e-4f : std::min(depth*normal.z + 1e-4f, std::max(0.5f*radius, 0.1f)));
+            depth = penetration(position, radius, sides, out);
+        }
+        return true;
+    }
+
+    Vector3D ignored;
+    if (penetration(end, radius, sides, ignored) <= 0)
         return false;
 
     Vector3D l = start;
     Vector3D r = end;
-    Vector3D m;
     while (glm::distance2(l, r) > 1e-4f)
     {
-        m = glm::mix(l, r, 0.5f);
-
-        if (x != (int)m.x || y != (int)m.y)
-        {
-            x = m.x;
-            y = m.y;
-    	    spline.InitFrame(x, y);
-        }
-        dx = m.x - x;
-        dy = m.y - y;
-
-        z = groundZ(spline, x, y, dx, dy);
-        if (z > m.z - radius)
+        const Vector3D m = glm::mix(l, r, 0.5f);
+        if (penetration(m, radius, sides, ignored) > 0)
             r = m;
         else
             l = m;
     }
-
     position = l;
-    normal = groundNormal(spline, x, y, dx, dy);
-	return true;
+    penetration(r, radius, sides, normal);
+    return true;
 }
 
 
-void Tesselator::tesselate(Element &element, int level, const Vector3D &scale, const std::vector<char> &textureMap, const std::vector<char> &textureDir, int mapping)
+Vector3D Tesselator::shadingNormal(int x, int y, const Vector3D &scale) const
+{
+    auto height = [this](int x, int y) { return m_surface->height(x, y); };
+    // the triangles around the point: one of the cell to the south-east, two each of the cells to
+    // the south-west and the north-east, and one of the cell to the north-west
+    static const struct { int cellX, cellY; float u, v; } triangles[] = {
+        { 0, 0, 0.25f, 0.25f }, { -1, 0, 0.25f, 0.25f }, { -1, 0, 0.75f, 0.75f },
+        { 0, -1, 0.25f, 0.25f }, { 0, -1, 0.75f, 0.75f }, { -1, -1, 0.75f, 0.75f },
+    };
+    Vector3D sum(0);
+    for (const auto &triangle : triangles)
+    {
+        const int cx = x + triangle.cellX, cy = y + triangle.cellY;
+        float alongX, alongY;
+        cellSlope(height(cx, cy), height(cx + 1, cy), height(cx, cy + 1), height(cx + 1, cy + 1), triangle.u, triangle.v, alongX, alongY);
+        sum += glm::normalize(Vector3D(-alongX, -alongY, 1)/scale);
+    }
+    return glm::normalize(sum)*m_surface->lightFactor(x, y);
+}
+
+
+void Tesselator::addCell(Element &element, const Vector3D &scale, int x, int y, int textureId, const Vector2D &t0, const Vector2D &tu, const Vector2D &tv) const
+{
+    const int first = element.numVertices(textureId);
+    for (int v = 0; v < 2; v++)
+        for (int u = 0; u < 2; u++)
+            element.addVertex(textureId, Vector3D(x + u, y + v, m_surface->height(x + u, y + v))*scale, shadingNormal(x + u, y + v, scale),
+                              t0 + tu*float(u) + tv*float(v));
+    // the two triangles meet along the diagonal from the eastern to the southern corner
+    element.addTriangle(textureId, first, first + 2, first + 1);
+    element.addTriangle(textureId, first + 1, first + 2, first + 3);
+}
+
+
+void Tesselator::tesselate(Element &element, const Vector3D &scale, const std::vector<char> &textureMap, const std::vector<char> &textureDir, int mapping) const
 {
     for (int y = element.rect().top(); y <= element.rect().bottom(); y++) {
         for (int x = element.rect().left(); x <= element.rect().right(); x++) {
@@ -324,7 +296,7 @@ void Tesselator::tesselate(Element &element, int level, const Vector3D &scale, c
                 texCoords.pop_front();
             }
 
-            PrepareElementSubset(element, level, scale, x, y, texture, texCoords[1], texCoords[0] - texCoords[1], texCoords[2] - texCoords[1]);
+            addCell(element, scale, x, y, texture, texCoords[1], texCoords[0] - texCoords[1], texCoords[2] - texCoords[1]);
         }
     }
 }

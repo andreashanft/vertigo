@@ -62,6 +62,7 @@ uniform bool tableShading;
 uniform vec3 shadeOrigin;       // eye space
 uniform vec2 shadeAmbient;      // brightness, end distance
 uniform vec4 shadeLight;        // brightness, front and back distance, power
+uniform float fogGain;
 
 out vec4 vColor;
 out vec3 vTexCoord;
@@ -109,7 +110,10 @@ void main()
         float ambient = shadeAmbient.x*max(1.0 - d/shadeAmbient.y, 0.0);
         float reach = (shadeLight.z - d)/(shadeLight.z - shadeLight.y);
         float light = reach > 0.0 ? shadeLight.x*pow(reach, shadeLight.w)*facing : 0.0;
-        vShade = ambient + light;
+        // The brightness is limited to the shading table's range at each vertex, before it is
+        // interpolated, as the original does. Without the limit, a vertex turned away from the
+        // light point darkens the whole face, and a vertex close to the eye brightens it.
+        vShade = clamp(ambient + light, 0.0, fogGain);
     }
 }
 )";

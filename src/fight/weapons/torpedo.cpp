@@ -324,8 +324,8 @@ bool Torpedo::update(float elapsedTime)
         return false;
     }
     const int faction = m_faction;
-    Object *hit = m_scenario->collisionManager().testCollision(m_position, next, 0.5f, position, normal, nullptr, m_owner,
-                                                               [faction](const Object *object) { return ActiveObject::touches(object, faction); });
+    Object *hit = m_scenario->collisionManager().testShot(m_position, next, 0.5f, position, normal, nullptr, m_owner,
+                                                          [faction](const Object *object) { return ActiveObject::touches(object, faction); });
     // a piece of debris before that: with its armour of 1 the torpedo goes up there
     // (docs/ROADMAP.md, appendix Q)
     Particles::DebrisHit debris;

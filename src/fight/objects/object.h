@@ -64,6 +64,9 @@ public:
     // The radius of the sphere about the object's position that stands for it when two units
     // meet, or 0 for an object that is met by its shape (KNOWLEDGE.md 7.1).
     virtual float contactRadius() const { return 0; }
+    // The radius of the sphere about the object's position that a shot or a torpedo hits, or 0
+    // for an object that they hit by its shape (KNOWLEDGE.md 7.1).
+    virtual float shotRadius() const { return 0; }
     bool isStatic() const { return m_static; }
 
     int kineticStrength() const { return m_kineticStrength; };

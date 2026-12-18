@@ -432,7 +432,9 @@ Every vertex of the terrain gets a brightness of ambient × (1 − d/cueing),
 not below zero, plus light × ((back − d)/(back − front))^power × cos, where d
 is the distance from a point 8 m above and 4 m ahead of the eye and cos the
 cosine between the vertex's vector and the direction to that point, not
-clamped; the light part is nothing beyond its back plane. The vertex's vector
+clamped; the light part is nothing beyond its back plane. The sum is limited
+at each vertex to the shading table's range, from 0 to 2, before it is
+interpolated. The vertex's vector
 is the normalised sum of the normalised normals of the six triangles around it
 (the `gouraud.xyz` file the surface descriptions name would replace that, but
 none exists).
@@ -465,6 +467,14 @@ keeps 1.9 of it clamped to the texture. The model files carry no normals.
 
 ### 3.2 Buildings and the ground under them
 
+- **The ground's shape.** The ground runs straight between the points of the
+  height map, which lie 16 m apart. Each cell of the map is two flat
+  triangles. They meet along the diagonal from the cell's eastern corner
+  (`px` + 1, `py`) to its southern corner (`px`, `py` + 1). So the ground in
+  the middle of a cell is the mean of those two corners. Nothing smooths the
+  ground: where neighbouring points differ by 200 m, as along the canyon of
+  S02205, the ground is a wall that rises 200 m over one cell. That canyon's
+  floor is one cell wide at 25.9 m, between points at 243.0 m.
 - **The square.** A ground plan of size `siz` covers a square of `siz` + 1
   cells; cluster offset 0, 0 is its corner with the lowest cell numbers
   (`px`, `py` − `siz`). `card` turns the square clockwise about its middle, a
@@ -1014,10 +1024,12 @@ it), facing `Alpha` (counter-clockwise from the bow).
 
 ### 5.14 Towers
 
-- `car` (CardinalPatrol, CardinalAttack, Ambush) is a quarter turn: 2 is 90°
-  one way, 4 is 180°, 6 the other way; 0, odd values and the frequent 10 are
-  straight ahead. A tower sweeps about that heading; a boat in ambush points
-  its nose that way.
+- `car` (CardinalPatrol, CardinalAttack, Ambush) is a heading that turns
+  clockwise, as `card` does: 2 is east, 4 is south and 6 is west. North is
+  the heading for 0, for odd values and for the frequent 10. A tower sweeps
+  about that heading; a boat in ambush points its nose that way. The towers
+  along the last canyon of S02205 show the direction: those on its eastern
+  rim have 6 and those on its western rim have 2, so each faces the canyon.
 - Towers look with their own sensor (`sen`, `senr`; the order's `rad` is
   never read), keep a target while they detect it and take whoever hits them
   if nearer; CardinalAttack takes its enemy (the first living unit of `ene`
@@ -1030,7 +1042,12 @@ it), facing `Alpha` (counter-clockwise from the bow).
   After losing a target the turret turns back to the centre first.
 - A gun turret (`GUNTUR*.DES`) turns as a bomber's, its guns from 5° down
   (15° when turned to an angle), leads exactly and fires each arm's gun
-  within 14° at any distance and whatever the terrain.
+  within 14° at any distance and whatever the terrain. It aims from the
+  middle between its arms' guns, at their muzzles, and the shots fly along
+  the arms. The arms of GUNTUR3 sit 3.1 m above the turret's pivot. A target
+  up to 14° below the guns' lowest pitch is fired at all the same: the shots
+  then pass over its centre and hit only what reaches up to them
+  ([7.1](#71-the-contact-table-and-factions)).
 - A torpedo turret turns only about the vertical and tries a torpedo every
   2–3.5 s from its next tube (TORTUR0 has 6) along its level forward: within
   18° for `tor` 0 and 1, within 21.6° for the others while the target has
@@ -1438,6 +1455,16 @@ line is marked `L` for the shots and torpedoes and `S` for everything else.
 - An `L` object is the sphere of its own radius and scale, and it meets the
   shape of an `S` object: first the spheres of the object's parts, then
   their polygons.
+- Seen from the cockpit, the player's boat has no polygons in a contact, so
+  a shot or a torpedo hits it as soon as it reaches the sphere of the hull
+  about the boat's position. That sphere has the radius of the hull's
+  farthest point without the `RadiusScale`: 4.8 m for the Hiob, 5.6 m for
+  the Gator, 7.1 m for the Succubus and 7.9 m for the Zorn. A shot that
+  passes well above or below the hull still hits.
+- In an outside view ([10](#10-views-from-outside)) the player's boat has
+  its hull, and a shot or a torpedo meets its polygons as any other
+  unit's. The same shot can therefore hit the boat from the cockpit and
+  miss it in the chase view.
 - The player's boat is the exception among the `S` objects. In a contact
   with another `S` object it is a sphere of 1.5 m radius, whatever its hull
   and its `RadiusScale`, and it meets the other object's shape as a shot
