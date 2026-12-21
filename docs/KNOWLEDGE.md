@@ -2114,6 +2114,16 @@ From GLOBWEAP `TurretState0–8`: ARM, SCA, FIR, JAM, EMP, LOC, STP, SYN, VOL
   `gfx/pic/title/credits0`–`3.r16` (640×480, RGB565) full screen, twelve
   seconds each, then goes back to the menu; a key or a click ends them at
   once.
+- In Vertigo, EXTRAS takes the place of CREDITS. Its page has CREDITS and
+  FILMSTUDIO (`DEEPTEXT.DES` 143), and the credits go back to this page.
+- Vertigo's FILMSTUDIO in the main menu lists the films played in any game,
+  by their titles (`DEEPTEXT.DES` 147 + the film's number) in the medium
+  font, eight at a time and 15 pixels apart from y = 286, with the saved
+  games' arrows when there are more. A click plays the film. The list
+  holds the films of all saved games and those that Vertigo's settings keep
+  as they play (`Movie/played`). The notebook's film studio lists only the
+  films of its game. It never has the end sequence (film 36), because the
+  game ends after it without being saved; the main menu's list has it.
 
 ### 12.2 Loading and saving
 

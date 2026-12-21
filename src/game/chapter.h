@@ -99,6 +99,7 @@ private:
     void write(const std::string &path, int slot, const String &name, bool autosave) const;
     void load(const std::string &filename, bool load);
     void playApproach(bool autopilot);
+    void moviePlayed(int movie);
     void playMovies();
     void startMission();
 
@@ -131,6 +132,13 @@ public:
     static SavedGame freeSlot();
     // none when the game has no autosave yet
     static SavedGame autosaveOf(const String &game);
+    // The films played in any game, by number: those of the saved games and those the settings
+    // keep as they play. The main menu's film studio lists them.
+    static std::set<int> allPlayedMovies();
+    // a film's file by its number
+    static String movieFile(int movie);
+    // the end sequence: the game ends after it
+    static const int EndMovie = 36;
 
 private:
     int m_code;

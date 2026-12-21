@@ -131,6 +131,7 @@ String StringTable::get(StringVertigo string)
         { "N\x8e" "CHSTER ANGREIFER", "NEXT ATTACKER" },
         { "HILFE", "HELP" },
         { "FUNKMELDUNGEN", "RADIO MESSAGES" },
+        { "EXTRAS", "EXTRAS" },
     };
     return String::fromLatin1(texts[string][m_language == "English" ? 1 : 0]);
 }

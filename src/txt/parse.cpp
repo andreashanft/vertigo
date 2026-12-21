@@ -180,4 +180,26 @@ String replaceNumbers(const String &text, const String &with)
 }
 
 
+
+std::set<int> parseNumberList(const String &text)
+{
+    std::set<int> numbers;
+    for (const String &part : text.split(',', String::SkipEmptyParts)) {
+        bool ok = false;
+        const int number = part.trimmed().toInt(&ok);
+        if (ok)
+            numbers.insert(number);
+    }
+    return numbers;
+}
+
+
+String formatNumberList(const std::set<int> &numbers)
+{
+    StringList parts;
+    for (int number : numbers)
+        parts.append(String::number(number));
+    return parts.join(",");
+}
+
 } // namespace txt
