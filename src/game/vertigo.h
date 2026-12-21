@@ -122,6 +122,7 @@ private:
     void endTraining();
     void startOpenMission(int boatType);
     void endOpenMission();
+    void playMovie(int movie);
     void introFinished();
     void createMainMenu(bool skipToTitle);
     void createChapter();
@@ -133,6 +134,7 @@ private:
     gfx::FontManager m_fontManager;
     MainMenu m_mainMenu;
     std::unique_ptr<Movie> m_intro;
+    std::unique_ptr<Movie> m_movie;     // a film from the main menu's film studio
     std::unique_ptr<Chapter> m_chapter;
     std::unique_ptr<Training> m_training;
     std::unique_ptr<OpenMission> m_openMission;

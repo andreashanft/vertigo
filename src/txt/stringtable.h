@@ -371,6 +371,8 @@ enum StringVertigo
     Pad_Attacker,
     Pad_Help,
     Pad_Radio,
+    // the main menu's page with the credits and the film studio
+    Extras,
 };
 
 

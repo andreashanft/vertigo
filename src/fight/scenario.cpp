@@ -243,7 +243,10 @@ Scenario::Scenario(const String &name) :
         switch (placeholder ? 0 : type) {
         case TypeBoat:
             {
-                object = new SimpleBoat(this, objectDes, info, m_file.value("card").toInt()*glm::quarter_pi<float>());
+                SimpleBoat *boat = new SimpleBoat(this, objectDes, info, m_file.value("card").toInt()*glm::quarter_pi<float>());
+                // the Bionts' boats have no crew
+                boat->setUnmanned(desName == "bioscout");
+                object = boat;
                 Vector3D pos = getPosition();
                 pos.z += 20.0f;
                 object->setPosition(pos);

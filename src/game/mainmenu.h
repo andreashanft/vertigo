@@ -35,7 +35,7 @@ private:
 
 public:
     MainMenu(std::function<void(String)> funcStartGame, std::function<void(String)> funcLoadGame, std::function<void(int)> funcStartTraining,
-             std::function<void(int)> funcStartOpenMission, std::function<void()> funcQuit);
+             std::function<void(int)> funcStartOpenMission, std::function<void(int)> funcPlayMovie, std::function<void()> funcQuit);
 
 private:
     void showMain();
@@ -48,8 +48,13 @@ private:
     void showTraining();
     void showOpenMission();
     void showOptions();
+    void showExtras();
+    void showMovies();
+    void scrollMovies(int step);
+    void updateMovies();
     void showLoading();
     void showCredits(int page);
+    void endCredits();
     void updateDifficulty();
     void updateOptions();
     void updateCockpit();
@@ -77,7 +82,7 @@ private:
     ui::Button m_btnMainNew;
     ui::Button m_btnMainLoad;
     ui::Button m_btnMainTraining;
-    ui::Button m_btnMainCredits;
+    ui::Button m_btnMainExtras;
     ui::Button m_btnMainOptions;
     ui::Button m_btnMainQuit;
     ui::Label m_lblNew;
@@ -133,6 +138,23 @@ private:
     };
     std::vector<Option> m_options;
     std::list<ui::Button> m_btnOptions;
+    // the extras: the credits and the film studio
+    ui::Label m_lblExtras;
+    ui::Label m_lblExtrasTitle;
+    ui::Button m_btnExtrasCredits;
+    ui::Button m_btnExtrasMovies;
+    ui::Button m_btnExtrasBack;
+    // the film studio: the films played in any game (Chapter::allPlayedMovies()), MovieRows of
+    // them at a time from m_moviesFirst
+    static const int MovieRows = 8;
+    ui::Label m_lblMovies;
+    ui::Label m_lblMoviesTitle;
+    ui::Label m_lblMoviesNone;
+    ui::Button m_btnMoviesUp;
+    ui::Button m_btnMoviesDown;
+    ui::Button m_btnMoviesBack;
+    std::list<ui::Button> m_btnMovies;
+    int m_moviesFirst = 0;
     ui::Label m_lblLoading;
     ui::Label m_lblLoadingTitle;
     ui::Label m_lblLoadingWait;
@@ -151,6 +173,7 @@ private:
     std::function<void(String)> m_funcLoadGame;
     std::function<void(int)> m_funcStartTraining;
     std::function<void(int)> m_funcStartOpenMission;
+    std::function<void(int)> m_funcPlayMovie;
     String m_loadingGame;   // its file
 };
 

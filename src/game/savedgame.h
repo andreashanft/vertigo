@@ -21,6 +21,7 @@
 #include "util/datetime.hpp"
 #include "util/string.hpp"
 
+#include <set>
 #include <string>
 
 namespace game {
@@ -36,6 +37,7 @@ struct SavedGame
     util::DateTime time;   // local
     bool autosave = false;
     std::string file;      // empty for none
+    std::set<int> movies;  // the films played in it, by number
 };
 
 } // namespace game

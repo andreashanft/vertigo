@@ -125,5 +125,12 @@ int main()
     CHECK_EQUAL(txt::replaceNumbers("condition: 12 of 345", "#"), "condition: # of #");
     CHECK_EQUAL(txt::replaceNumbers("text12", "#"), "text#");
     CHECK_EQUAL(txt::replaceNumbers("none", "#"), "none");
+
+    // the list of the films played, as the settings keep it
+    CHECK_EQUAL(txt::formatNumberList(txt::parseNumberList("36,2,3")), "2,3,36");
+    CHECK_EQUAL(txt::formatNumberList(txt::parseNumberList(" 4, 12 ,4")), "4,12");
+    CHECK_EQUAL(txt::formatNumberList(txt::parseNumberList("2,,x,7")), "2,7");
+    CHECK_EQUAL(txt::formatNumberList(txt::parseNumberList("")), "");
+    CHECK_EQUAL(int(txt::parseNumberList("2,3,36").count(36)), 1);
     return test::result();
 }

@@ -191,6 +191,9 @@ const float ImpactSpeed = 1.0f;
 
 float Player::shotRadius() const
 {
+    // on easy they have to hit the hull in every view
+    if (Scenario::difficulty() == 0)
+        return 0;
     return m_scenario->outside() ? 0 : modelRadius();
 }
 

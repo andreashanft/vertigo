@@ -1465,6 +1465,9 @@ line is marked `L` for the shots and torpedoes and `S` for everything else.
   its hull, and a shot or a torpedo meets its polygons as any other
   unit's. The same shot can therefore hit the boat from the cockpit and
   miss it in the chase view.
+- In Vertigo this holds on normal and hard. On easy, a shot or a torpedo
+  has to hit the hull's polygons in every view, so the game is easier
+  there and the views agree.
 - The player's boat is the exception among the `S` objects. In a contact
   with another `S` object it is a sphere of 1.5 m radius, whatever its hull
   and its `RadiusScale`, and it meets the other object's shape as a shot
@@ -1557,6 +1560,10 @@ elevations, at the piece's own speed.
   (16 s, up to 1.6 times that) shrink away within a second; a hit makes one
   go out in a medium puff (4), the ground in a ground impact. The player's
   boat also blows up (entry 2) at the front and back of its hull.
+- The bodies are the cadavers of `DEBRIS.DES`. The Biont scout (`BIOSCOUT`)
+  leaves them as any other boat, although the Bionts' boats have no crew;
+  only the bio bomber leaves none. In Vertigo the Biont scout leaves none
+  either.
 - The unit counts as destroyed for the mission only when its hull is gone
   (at 2.0 s, later for one that keeps its course); the player's boat at once.
 - Explosions of entries 0 to 2 sound as big explosions, the others as small
@@ -2110,6 +2117,16 @@ From GLOBWEAP `TurretState0–8`: ARM, SCA, FIR, JAM, EMP, LOC, STP, SYN, VOL
   `gfx/pic/title/credits0`–`3.r16` (640×480, RGB565) full screen, twelve
   seconds each, then goes back to the menu; a key or a click ends them at
   once.
+- In Vertigo, EXTRAS takes the place of CREDITS. Its page has CREDITS and
+  FILMSTUDIO (`DEEPTEXT.DES` 143), and the credits go back to this page.
+- Vertigo's FILMSTUDIO in the main menu lists the films played in any game,
+  by their titles (`DEEPTEXT.DES` 147 + the film's number) in the medium
+  font, eight at a time and 15 pixels apart from y = 286, with the saved
+  games' arrows when there are more. A click plays the film. The list
+  holds the films of all saved games and those that Vertigo's settings keep
+  as they play (`Movie/played`). The notebook's film studio lists only the
+  films of its game. It never has the end sequence (film 36), because the
+  game ends after it without being saved; the main menu's list has it.
 
 ### 12.2 Loading and saving
 

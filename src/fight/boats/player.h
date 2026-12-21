@@ -43,7 +43,8 @@ public:
 public:
     // Seen from the cockpit, the player's boat has no hull in a contact: a shot or a torpedo that
     // reaches the sphere of the hull's farthest point about the boat's position hits it. In an
-    // outside view the boat has its hull, and they hit that (KNOWLEDGE.md 7.1).
+    // outside view the boat has its hull, and they hit that. On the easy difficulty they have to
+    // hit the hull in every view, unlike in the original (KNOWLEDGE.md 7.1).
     float shotRadius() const override;
     int shield(int index) const { return m_shield[index]; };
     const Gun& playerGun() const { return m_gun; }

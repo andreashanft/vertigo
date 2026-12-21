@@ -40,7 +40,7 @@
 namespace game {
 
 MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void(String)> funcLoadGame, std::function<void(int)> funcStartTraining,
-                   std::function<void(int)> funcStartOpenMission, std::function<void()> funcQuit) :
+                   std::function<void(int)> funcStartOpenMission, std::function<void(int)> funcPlayMovie, std::function<void()> funcQuit) :
     m_state(Invalid),
     m_lblVersion(&m_title),
     m_lblBar1(&m_title),
@@ -50,7 +50,7 @@ MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void
     m_btnMainNew([this]() { showNew(); }, &m_lblMain),
     m_btnMainLoad([this]() { showLoad(); }, &m_lblMain),
     m_btnMainTraining([this]() { showTraining(); }, &m_lblMain),
-    m_btnMainCredits([this]() { changeState(Credits); }, &m_lblMain),
+    m_btnMainExtras([this]() { showExtras(); }, &m_lblMain),
     m_btnMainOptions([this]() { showOptions(); }, &m_lblMain),
     m_btnMainQuit(funcQuit, &m_lblMain),
     m_lblNew(&m_title, false),
@@ -80,6 +80,17 @@ MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void
     m_btnOptionsDifficulty([this]() { fight::Scenario::setDifficulty((fight::Scenario::difficulty() + 1)%3); updateDifficulty(); }, &m_lblOptions),
     m_btnOptionsCockpit([this]() { hud::CockpitPreparer::toggleOption(); updateCockpit(); }, &m_lblOptions),
     m_btnOptionsUpscaled([this]() { clickUpscaled(); }, &m_lblOptions),
+    m_lblExtras(&m_title, false),
+    m_lblExtrasTitle(&m_lblExtras),
+    m_btnExtrasCredits([this]() { changeState(Credits); }, &m_lblExtras),
+    m_btnExtrasMovies([this]() { showMovies(); }, &m_lblExtras),
+    m_btnExtrasBack([this]() { showMain(); }, &m_lblExtras),
+    m_lblMovies(&m_title, false),
+    m_lblMoviesTitle(&m_lblMovies),
+    m_lblMoviesNone(&m_lblMovies),
+    m_btnMoviesUp([this]() { scrollMovies(-1); }, &m_lblMovies),
+    m_btnMoviesDown([this]() { scrollMovies(1); }, &m_lblMovies),
+    m_btnMoviesBack([this]() { showExtras(); }, &m_lblMovies),
     m_lblLoading(&m_title, false),
     m_lblLoadingTitle(&m_lblLoading),
     m_lblLoadingWait(&m_lblLoading),
@@ -87,7 +98,8 @@ MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void
     m_funcStartGame(std::move(funcStartGame)),
     m_funcLoadGame(std::move(funcLoadGame)),
     m_funcStartTraining(std::move(funcStartTraining)),
-    m_funcStartOpenMission(std::move(funcStartOpenMission))
+    m_funcStartOpenMission(std::move(funcStartOpenMission)),
+    m_funcPlayMovie(std::move(funcPlayMovie))
 {
     const gfx::ColorTable colorTable("gfx:pal/gui/border.pal");
 
@@ -182,12 +194,51 @@ MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void
     m_btnOpenBack.setFont(fontLarge);
     m_btnOpenBack.setText(txt::StringTable::get(txt::MainMenu_Training));
 
-    // as in the original, below the training
-    m_btnMainCredits.setFont(fontLarge);
-    m_btnMainCredits.setPosition(0, 348);
-    m_btnMainCredits.setWidth(640);
-    m_btnMainCredits.setAlignment(ui::Label::AlignHCenter);
-    m_btnMainCredits.setText(txt::StringTable::get(txt::MainMenu_Credits));
+    // The extras, where the original has its credits: the credits and the film studio. The
+    // notebook has a film studio too, with the films of its game. This one also has the end
+    // sequence, after which no game is saved.
+    const String extras = txt::StringTable::get(txt::Extras);
+    const String filmStudio = txt::StringTable::get(txt::Notebook_MoviePlayer).toUpper();
+    m_btnMainExtras.setFont(fontLarge);
+    m_btnMainExtras.setPosition(0, 348);
+    m_btnMainExtras.setWidth(640);
+    m_btnMainExtras.setAlignment(ui::Label::AlignHCenter);
+    m_btnMainExtras.setText(extras);
+
+    m_lblExtrasTitle.setFont(fontMedium);
+    m_lblExtrasTitle.setPosition(145, 256 - fontMedium.height() - 2);
+    m_lblExtrasTitle.setText(extras);
+    m_btnExtrasCredits.setFont(fontLarge);
+    m_btnExtrasCredits.setPosition(0, 288);
+    m_btnExtrasCredits.setWidth(640);
+    m_btnExtrasCredits.setAlignment(ui::Label::AlignHCenter);
+    m_btnExtrasCredits.setText(txt::StringTable::get(txt::MainMenu_Credits));
+    m_btnExtrasMovies.setFont(fontLarge);
+    m_btnExtrasMovies.setPosition(0, 308);
+    m_btnExtrasMovies.setWidth(640);
+    m_btnExtrasMovies.setAlignment(ui::Label::AlignHCenter);
+    m_btnExtrasMovies.setText(filmStudio);
+    m_btnExtrasBack.setPosition(0, 428);
+    m_btnExtrasBack.setWidth(640);
+    m_btnExtrasBack.setAlignment(ui::Button::AlignHCenter);
+    m_btnExtrasBack.setFont(fontLarge);
+    m_btnExtrasBack.setText(txt::StringTable::get(txt::MainMenu));
+
+    // the film studio: the films' titles in the medium font, as the options, with the saved
+    // games' arrows
+    m_lblMoviesTitle.setFont(fontMedium);
+    m_lblMoviesTitle.setPosition(145, 256 - fontMedium.height() - 2);
+    m_lblMoviesTitle.setText(extras + "\\" + filmStudio);
+    m_lblMoviesNone.setFont(fontMedium);
+    m_lblMoviesNone.setPosition(0, 338);
+    m_lblMoviesNone.setWidth(640);
+    m_lblMoviesNone.setAlignment(ui::Label::AlignHCenter);
+    m_lblMoviesNone.setText(txt::StringTable::get(txt::Text146));
+    m_btnMoviesBack.setPosition(0, 428);
+    m_btnMoviesBack.setWidth(640);
+    m_btnMoviesBack.setAlignment(ui::Button::AlignHCenter);
+    m_btnMoviesBack.setFont(fontLarge);
+    m_btnMoviesBack.setText(extras);
 
     m_btnMainOptions.setFont(fontLarge);
     m_btnMainOptions.setPosition(0, 368);
@@ -298,6 +349,14 @@ MainMenu::MainMenu(std::function<void(String)> funcStartGame, std::function<void
     m_btnLoadDown.setPressedTexture(gfx::Image::load("gfx:img/title/arr2_do.img", colorTable));
     m_btnLoadDown.setDisabledOpacity(0.5f);
     m_btnLoadDown.setPosition(LoadArrowsX, 345);
+    m_btnMoviesUp.setTexture(gfx::Image::load("gfx:img/title/arr1_up.img", colorTable));
+    m_btnMoviesUp.setPressedTexture(gfx::Image::load("gfx:img/title/arr1_do.img", colorTable));
+    m_btnMoviesUp.setDisabledOpacity(0.5f);
+    m_btnMoviesUp.setPosition(LoadArrowsX, 304);
+    m_btnMoviesDown.setTexture(gfx::Image::load("gfx:img/title/arr2_up.img", colorTable));
+    m_btnMoviesDown.setPressedTexture(gfx::Image::load("gfx:img/title/arr2_do.img", colorTable));
+    m_btnMoviesDown.setDisabledOpacity(0.5f);
+    m_btnMoviesDown.setPosition(LoadArrowsX, 345);
 
     const std::pair<ui::Label *, int> confirm[] = { { &m_lblLoadQuestion, 288 }, { &m_lblLoadName, 318 }, { &m_btnLoadYes, 348 }, { &m_btnLoadNo, 368 } };
     for (const auto &line : confirm) {
@@ -339,7 +398,7 @@ void MainMenu::draw()
         if (m_creditsPage < 3)
             showCredits(m_creditsPage + 1);
         else
-            changeState(Title);
+            endCredits();
     }
     // the progress of the cockpits' textures and of the upscaler, twice a second
     if (m_lblOptions.isVisible() && m_upscaledTime.elapsed() >= 500) {
@@ -423,8 +482,11 @@ void MainMenu::mousePressEvent(input::MouseEvent *event)
 
     switch (m_state) {
     case Presents:
-    case Credits:
         changeState(Title);
+        return;
+
+    case Credits:
+        endCredits();
         return;
 
     default:
@@ -432,9 +494,11 @@ void MainMenu::mousePressEvent(input::MouseEvent *event)
     }
 
     if (event->button() == input::RightButton) {
-        // from the question back to the saved games
+        // from the question back to the saved games, from the film studio to the extras
         if (m_lblLoad.isVisible() && m_lblLoadConfirm.isVisible())
             showLoadList();
+        else if (m_lblMovies.isVisible())
+            showExtras();
         else
             showMain();
     }
@@ -443,7 +507,11 @@ void MainMenu::mousePressEvent(input::MouseEvent *event)
 void MainMenu::keyPressEvent(input::KeyEvent *event)
 {
     // any key ends the credits and the presents picture
-    if (m_state == Credits || m_state == Presents) {
+    if (m_state == Credits) {
+        endCredits();
+        return;
+    }
+    if (m_state == Presents) {
         changeState(Title);
         return;
     }
@@ -480,6 +548,8 @@ void MainMenu::showMain()
     m_lblTraining.hide();
     m_lblOpen.hide();
     m_lblOptions.hide();
+    m_lblExtras.hide();
+    m_lblMovies.hide();
     m_lblLoading.hide();
 }
 
@@ -597,6 +667,70 @@ void MainMenu::showOptions()
 }
 
 
+void MainMenu::showExtras()
+{
+    m_lblMain.hide();
+    m_lblMovies.hide();
+    m_lblExtras.show();
+}
+
+
+// The film studio: a row for each film played in any game, by number, with the title the game data
+// has for it. A click plays the film.
+void MainMenu::showMovies()
+{
+    m_lblExtras.hide();
+    m_lblMovies.show();
+
+    m_btnMovies.clear();
+    const gfx::Font fontMedium("gfx:fnt/dpmedium.fnt", gfx::ColorTable("gfx:pal/gui/border.pal"));
+    const std::set<int> movies = Chapter::allPlayedMovies();
+    // A title too wide ends with "...": for the room left of the arrows when the list has them,
+    // else for the bar above the page.
+    const int room = int(movies.size()) > MovieRows ? 2*(LoadArrowsX - 320) : 360;
+    for (int movie : movies) {
+        const String title = txt::StringTable::get(txt::StringId(txt::FirstMovie + movie));
+        String line = title;
+        for (int keep = title.length() - 1; keep > 0 && fontMedium.width(line) > room; keep--)
+            line = title.left(keep).trimmed() + "...";
+        m_btnMovies.emplace_back([this, movie]() { m_funcPlayMovie(movie); }, &m_lblMovies);
+        ui::Button &button = m_btnMovies.back();
+        button.setFont(fontMedium);
+        button.setWidth(640);
+        button.setAlignment(ui::Label::AlignHCenter);
+        button.setText(line);
+    }
+    m_moviesFirst = std::clamp(m_moviesFirst, 0, std::max(0, int(m_btnMovies.size()) - MovieRows));
+    updateMovies();
+}
+
+
+void MainMenu::scrollMovies(int step)
+{
+    m_moviesFirst = std::clamp(m_moviesFirst + step, 0, std::max(0, int(m_btnMovies.size()) - MovieRows));
+    updateMovies();
+}
+
+
+void MainMenu::updateMovies()
+{
+    // the rows from the first one shown, 15 pixels apart as the options; the arrows only when
+    // there are more films than rows
+    int i = 0;
+    for (ui::Button &button : m_btnMovies) {
+        const int row = i++ - m_moviesFirst;
+        button.setVisible(row >= 0 && row < MovieRows);
+        button.setPosition(0, 286 + 15*row);
+    }
+    const bool scrolls = int(m_btnMovies.size()) > MovieRows;
+    m_btnMoviesUp.setVisible(scrolls);
+    m_btnMoviesDown.setVisible(scrolls);
+    m_btnMoviesUp.setEnabled(m_moviesFirst > 0);
+    m_btnMoviesDown.setEnabled(m_moviesFirst + MovieRows < int(m_btnMovies.size()));
+    m_lblMoviesNone.setVisible(m_btnMovies.empty());
+}
+
+
 void MainMenu::updateOptions()
 {
     auto button = m_btnOptions.begin();
@@ -697,6 +831,15 @@ void MainMenu::showCredits(int page)
     m_creditsPage = page;
     m_credits.setTexture(gfx::Image::load(String("gfx:pic/title/credits%1.r16").arg(page), 640, 480));
     m_creditsTime.start();
+}
+
+
+// The credits end on the extras page, where they started.
+void MainMenu::endCredits()
+{
+    setRootWidget(&m_title);
+    showExtras();
+    m_state = Title;
 }
 
 

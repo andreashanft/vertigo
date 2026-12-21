@@ -60,7 +60,17 @@ static Chapter::SavedGame readSave(const std::string &path, const String &stem)
         game.game = stem;
         game.autosave = true;
     }
+    file.setSection("movies");
+    for (const String &key : file.keys().withPrefix("movie"))
+        game.movies.insert(file.value(key).toInt());
     return game;
+}
+
+// The films played in any game, as the settings keep them (Movie/played, the numbers with commas
+// between them)
+static std::set<int> rememberedMovies()
+{
+    return txt::parseNumberList(String::fromUtf8(util::Settings::value("Movie/played")));
 }
 
 Chapter::Chapter(const String &name, std::function<void(Renderer*)> funcSetRenderer, std::function<void()> funcEndGame) :
@@ -569,8 +579,8 @@ void Chapter::playApproach(bool autopilot)
         const String movie = util::take(m_approachMovieReplacement, m_currentStation);
         String number;
         if (txt::parseMovieNumber(movie, number)) {
-            m_playedMovies.insert(number.toInt());
-            if (number.toInt() == 36)
+            moviePlayed(number.toInt());
+            if (number.toInt() == EndMovie)
                 m_end = true;
         }
         m_movies.emplace("gfx:mvi/film/" + movie, Movie::MovieFilm);
@@ -585,9 +595,35 @@ void Chapter::playApproach(bool autopilot)
 }
 
 
+// The film counts as played: in this game, which its saves keep, and in the settings. The end
+// sequence is only there, because the game ends with it and is not saved again.
+void Chapter::moviePlayed(int movie)
+{
+    m_playedMovies.insert(movie);
+    std::set<int> movies = rememberedMovies();
+    if (movies.insert(movie).second)
+        util::Settings::setValue("Movie/played", txt::formatNumberList(movies).toUtf8());
+}
+
+
+std::set<int> Chapter::allPlayedMovies()
+{
+    std::set<int> movies = rememberedMovies();
+    for (const SavedGame &game : savedGames())
+        movies.insert(game.movies.begin(), game.movies.end());
+    return movies;
+}
+
+
+String Chapter::movieFile(int movie)
+{
+    return String("gfx:mvi/film/d%1.mvi").arg(movie, 2, 10, '0');
+}
+
+
 void Chapter::playMovie(int movie)
 {
-    m_movies.emplace(String("gfx:mvi/film/d%1.mvi").arg(movie, 2, 10, '0'), Movie::MovieFilm);
+    m_movies.emplace(movieFile(movie), Movie::MovieFilm);
     playMovies();
 }
 

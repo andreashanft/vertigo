@@ -608,12 +608,14 @@ void SimpleBoat::nextWreckStep()
 }
 
 
-// the last step's debris: a boat leaves none to three wreck bodies
+// the last step's debris: a boat leaves none to three wreck bodies, one without a crew none
 void SimpleBoat::wreckLastDebris()
 {
     const float fifth = glm::pi<float>()/5;
     for (int index : { 2, 2, 2, 1, 3, 3 })
         wreckDebris(index, -fifth, fifth);
+    if (m_unmanned)
+        return;
     const int roll = std::min(3, int(uniform()*4));
     for (int body = 17 - roll; body <= 16; body++)
         wreckDebris(body, 0, glm::half_pi<float>());

@@ -96,6 +96,7 @@ Vertigo::Vertigo(const Options &options) :
        [this](String name) { loadGame(name); },
        [this](int index) { startTraining(index); },
        [this](int boatType) { startOpenMission(boatType); },
+       [this](int movie) { playMovie(movie); },
        [this]() { m_window.close(); }
     )
 {
@@ -667,6 +668,17 @@ void Vertigo::endOpenMission()
 {
     m_window.setRenderer(&m_mainMenu);
     m_openMission.release()->deleteLater();
+}
+
+// A film from the main menu's film studio: it plays, then the menu is back where it was.
+void Vertigo::playMovie(int movie)
+{
+    m_movie.reset(new Movie(Chapter::movieFile(movie), Movie::MovieFilm));
+    m_window.setRenderer(m_movie.get());
+    m_movie->play([this]() {
+        m_window.setRenderer(&m_mainMenu);
+        m_movie.release()->deleteLater();
+    });
 }
 
 void Vertigo::introFinished()

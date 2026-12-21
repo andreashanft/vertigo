@@ -20,6 +20,8 @@
 
 #include "util/string.hpp"
 
+#include <set>
+
 // The patterns of the game's text formats, one line each. They were regular expressions (in the
 // comments), and match what they matched in the game data: digits and whitespace are ASCII ones,
 // '.' is any character but '\n'.
@@ -49,6 +51,11 @@ bool parsePosition(const String &text, String numbers[4]);
 
 // "\d+" replaced
 String replaceNumbers(const String &text, const String &with);
+
+// A list of numbers as the settings keep it, e.g. "2,3,36": the numbers between commas, without
+// what is not a number; and the list of a set, in ascending order
+std::set<int> parseNumberList(const String &text);
+String formatNumberList(const std::set<int> &numbers);
 
 } // namespace txt
 
