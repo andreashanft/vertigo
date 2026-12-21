@@ -1557,6 +1557,10 @@ elevations, at the piece's own speed.
   (16 s, up to 1.6 times that) shrink away within a second; a hit makes one
   go out in a medium puff (4), the ground in a ground impact. The player's
   boat also blows up (entry 2) at the front and back of its hull.
+- The bodies are the cadavers of `DEBRIS.DES`. The Biont scout (`BIOSCOUT`)
+  leaves them as any other boat, although the Bionts' boats have no crew;
+  only the bio bomber leaves none. In Vertigo the Biont scout leaves none
+  either.
 - The unit counts as destroyed for the mission only when its hull is gone
   (at 2.0 s, later for one that keeps its course); the player's boat at once.
 - Explosions of entries 0 to 2 sound as big explosions, the others as small

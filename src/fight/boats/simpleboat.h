@@ -39,6 +39,9 @@ public:
     const Vector3D& up() const { return m_orientationInverted[2]; }
     const Vector3D& right() const { return m_orientationInverted[0]; }
 
+    // A boat without a crew leaves no bodies in its wreck (the Biont scout; KNOWLEDGE.md 7.4).
+    void setUnmanned(bool unmanned) { m_unmanned = unmanned; }
+
     float maxVelocity() const { return m_maxVelocity; }
     float minVelocity() const { return m_minVelocity; }
     float maxOrientationAcceleration() const { return m_maxOrientationAcceleration; }
@@ -193,6 +196,7 @@ protected:
 
     int m_wreckStep = -1;              // the destruction sequence's next burst, -1 if none
     float m_wreckNext = 0;             // when it is due
+    bool m_unmanned = false;           // no bodies in the wreck
     bool m_wreckRuns = false;          // a boat that keeps its course until it hits the ground
     bool m_wreckGone = false;          // the hull is gone (the player's death view goes on)
     Vector3D m_wreckAcceleration;      // m/s², drawn anew at every burst
