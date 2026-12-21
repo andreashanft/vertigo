@@ -165,7 +165,7 @@ target_include_directories(vectorfonttest PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_include_directories(vectorfonttest SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/3rdparty/stb)
 add_test(NAME vectorfont COMMAND vectorfonttest)
 
-# fight::lowestMineHeight gives the height of the lowest mine of a mission's mine entry.
-add_executable(mineheighttest mineheighttest.cpp)
-target_include_directories(mineheighttest PRIVATE ${PROJECT_SOURCE_DIR}/src)
-add_test(NAME mineheight COMMAND mineheighttest)
+# fight::cellHeight and fight::cellSlope give the ground inside one cell of the height map.
+add_executable(groundshapetest groundshapetest.cpp)
+target_include_directories(groundshapetest PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_test(NAME groundshape COMMAND groundshapetest)

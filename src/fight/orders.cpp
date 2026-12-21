@@ -114,15 +114,16 @@ bool OrderSlot::isImplemented(int type)
 }
 
 
-// docs/ROADMAP.md, appendix J: 2 and 6 are the two quarter turns, 4 is about; 0, odd values and
-// the frequent 10 are straight ahead. Which of 2 and 6 is left is still to be checked.
+// The order's cardinal direction turns clockwise as a unit's card does (docs/KNOWLEDGE.md 5.14):
+// 2 is east, 4 is south and 6 is west. North is the heading for 0, for odd values and for the
+// frequent 10.
 float OrderSlot::yaw() const
 {
     switch (car)
     {
-    case 2: return -glm::half_pi<float>();
+    case 2: return glm::half_pi<float>();
     case 4: return glm::pi<float>();
-    case 6: return glm::half_pi<float>();
+    case 6: return -glm::half_pi<float>();
     default: return 0;
     }
 }

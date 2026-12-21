@@ -41,7 +41,10 @@ SimpleObject::SimpleObject(Scenario *scenario, txt::DesFile &file, const ObjectI
     m_box = m_localBox;
     file.setSection("collision");
     if (m_base)
-        m_hullSphere = file.value("RadiusScale", 1).toFloat()*m_base->radius()*m_scale;
+    {
+        m_modelRadius = m_base->radius()*m_scale;
+        m_hullSphere = file.value("RadiusScale", 1).toFloat()*m_modelRadius;
+    }
     scenario->collisionManager().addObject(this);
 }
 

@@ -53,8 +53,9 @@ public:
 
     // the direction the turret points to
     Vector3D aim() const;
-    // between the muzzles (the pivot)
-    Vector3D muzzles() const { return pivot(); }
+    // The point a gun turret aims from: the middle between its arms' guns, at their muzzles
+    // (world coordinates). A turret without a gun aims from its pivot.
+    Vector3D muzzles() const;
 
 private:
     // an energy defence's collapse: a gun tower turns its gun to the front and lowers it, a
@@ -83,6 +84,7 @@ private:
     bool m_softYaw = true, m_softPitch = true;
     bool m_torpedoTurret = false;     // turns only about the vertical
     std::unique_ptr<UnitGun> m_armGun;  // the second arm's gun (the first is m_unitGun)
+    Vector3D m_muzzleCentre;          // the middle of one arm's muzzles, from the arm (metres)
     Vector3D m_armOffset[2];          // the arms' offsets from the pivot (model units)
     std::vector<Vector3D> m_tubes;    // model units
     int m_nextTube = 0;

@@ -53,8 +53,6 @@ public:
 
     // another unit meets the mine as the sphere of its hull
     float contactRadius() const { return hullSphere(); }
-    // how far a mine stays over the ground
-    float groundClearance() const;
 
 private:
     float radius() const;
