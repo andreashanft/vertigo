@@ -1465,6 +1465,9 @@ line is marked `L` for the shots and torpedoes and `S` for everything else.
   its hull, and a shot or a torpedo meets its polygons as any other
   unit's. The same shot can therefore hit the boat from the cockpit and
   miss it in the chase view.
+- In Vertigo this holds on normal and hard. On easy, a shot or a torpedo
+  has to hit the hull's polygons in every view, so the game is easier
+  there and the views agree.
 - The player's boat is the exception among the `S` objects. In a contact
   with another `S` object it is a sphere of 1.5 m radius, whatever its hull
   and its `RadiusScale`, and it meets the other object's shape as a shot
